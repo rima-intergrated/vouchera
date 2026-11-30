@@ -16,6 +16,8 @@ function pngSize(buf) {
   return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
 }
 
+const shopwiseLogoPath = fileURLToPath(new URL('../assets/shopwise_logo_i.png', import.meta.url));
+
 async function buildGiftCardPdf(voucher, barcodeBuf) {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: [242.645, 140.031], margin: 0 });
@@ -29,8 +31,7 @@ async function buildGiftCardPdf(voucher, barcodeBuf) {
 
     doc.rect(0, 0, pw, ph).fill('#dd0000');
 
-    doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(10.2)
-      .text('SHOPWISE', 8.5, 9.5, { width: 80, lineBreak: false });
+    doc.image(shopwiseLogoPath, 8.5, 7.5, { width: 82, height: 18 });
 
     doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(4.1)
       .text('TERMS & CONDITIONS', 8.5, 32.5);
@@ -59,11 +60,6 @@ async function buildGiftCardPdf(voucher, barcodeBuf) {
         lineBreak: false,
         characterSpacing: 0.7,
       });
-
-    doc.rect(0, 106.8, pw, 17.1).fill('#111111');
-
-    doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(7.5)
-      .text(money(voucher.originalValue), pw - 58, 10, { width: 49, align: 'right', lineBreak: false });
 
     doc.end();
   });

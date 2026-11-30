@@ -44,12 +44,11 @@
   font-weight: 900;
   letter-spacing: 0.08em;
 }
-.gift-card-logo i {
-  width: 3.3cqw;
-  height: 3.3cqw;
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 58%, #ffb000 0 42%, transparent 43%), repeating-conic-gradient(from 15deg, #ffb000 0deg 18deg, transparent 18deg 36deg);
-  clip-path: circle(50% at 50% 50%);
+.gift-card-logo img {
+  height: 7.1cqw;
+  max-height: 72px;
+  width: auto;
+  object-fit: contain;
 }
 .gift-card-terms {
   position: absolute;
