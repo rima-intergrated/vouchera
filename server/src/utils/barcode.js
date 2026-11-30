@@ -17,13 +17,13 @@ export async function barcodeDataUrl(code) {
 }
 
 // Raw PNG buffer for embedding in PDF documents.
-export async function barcodePng(code) {
+export async function barcodePng(code, { includetext = true } = {}) {
   return bwipjs.toBuffer({
     bcid: 'code128',
     text: String(code),
     scale: 3,
     height: 12,
-    includetext: true,
+    includetext,
     textxalign: 'center',
     padding: 2,
   });

@@ -53,6 +53,13 @@ async function buildGiftCardPdf(voucher, barcodeBuf) {
       width: barcodeW,
       height: barcodeH,
     });
+    doc.fillColor('#111111').font('Courier-Bold').fontSize(4.2)
+      .text(voucher.code, panelX, panelY + 5.2 + barcodeH + 4, {
+        width: panelW,
+        align: 'center',
+        lineBreak: false,
+        characterSpacing: 0.7,
+      });
 
     doc.rect(0, 106.8, pw, 17.9).fill('#111111');
 
@@ -63,7 +70,7 @@ async function buildGiftCardPdf(voucher, barcodeBuf) {
 export async function buildVoucherPdf(voucher) {
   const [qrPng, barcodeBuf] = await Promise.all([
     QRCode.toBuffer(voucher.code, { width: 360, margin: 1 }),
-    barcodePng(voucher.code),
+    barcodePng(voucher.code, { includetext: false }),
   ]);
 
   if (voucher.type === 'GIFT_CARD' || /^GIFT\d+SW/i.test(voucher.code)) {
