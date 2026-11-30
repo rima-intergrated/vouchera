@@ -1,8 +1,8 @@
 import { formatMWK } from '../utils/format.js';
 
-// Printable voucher face: brand, value, code, QR, expiry, T&Cs.
+// Printable voucher face: brand, value, code, barcode, expiry, T&Cs.
 // Renders inline on screen and formats for A4 via print CSS; readable on phones.
-export default function PrintVoucher({ voucher, qrCode }) {
+export default function PrintVoucher({ voucher, qrCode, barcode }) {
   return (
     <div className="print-sheet">
       <div className="print-voucher">
@@ -10,7 +10,11 @@ export default function PrintVoucher({ voucher, qrCode }) {
         <div className="print-title">SHOPPING VOUCHER</div>
         <div className="print-value">{formatMWK(voucher.originalValue)}</div>
         <div className="print-code">{voucher.code}</div>
-        {qrCode && <img className="print-qr" src={qrCode} alt={`QR code for voucher ${voucher.code}`} />}
+        {barcode ? (
+          <img className="print-barcode" src={barcode} alt={`Barcode for voucher ${voucher.code}`} />
+        ) : (
+          qrCode && <img className="print-qr" src={qrCode} alt={`QR code for voucher ${voucher.code}`} />
+        )}
         <div className="print-expiry">
           Valid until {new Date(voucher.expiryDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
         </div>

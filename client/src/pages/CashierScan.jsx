@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Html5Qrcode } from 'html5-qrcode';
+import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 
-// QR payloads are raw codes (WC-XXXX, SW-XXXXXXXX), but tolerate full
-// URLs too (e.g. https://.../cashier/voucher/WC-XXXX or ?code=WC-XXXX)
-// so a reprinted/shared QR never dead-ends the till on a 404.
+// Scan payloads are raw codes (SW-XXXXXXXX, GIFT100SW0001, WC-XXXX), but
+// tolerate full URLs too (e.g. https://.../cashier/voucher/WC-XXXX or
+// ?code=WC-XXXX) so a reprinted/shared code never dead-ends the till.
 function extractCode(decoded) {
   const raw = String(decoded || '').trim();
   if (!raw) return '';
@@ -48,12 +48,31 @@ export default function CashierScan() {
           setDetail('No camera found on this device.');
           return;
         }
-        const scanner = new Html5Qrcode('cashier-reader');
+        const scanner = new Html5Qrcode('cashier-reader', {
+          // Vouchers print CODE128 barcodes; keep QR (wallet codes, older
+          // vouchers) plus the common retail 1D formats.
+          formatsToSupport: [
+            Html5QrcodeSupportedFormats.QR_CODE,
+            Html5QrcodeSupportedFormats.CODE_128,
+            Html5QrcodeSupportedFormats.CODE_39,
+            Html5QrcodeSupportedFormats.EAN_13,
+            Html5QrcodeSupportedFormats.EAN_8,
+            Html5QrcodeSupportedFormats.UPC_A,
+          ],
+        });
         scannerRef.current = scanner;
         setStatus('scanning');
         await scanner.start(
           { facingMode: 'environment' },
-          { fps: 10, qrbox: { width: 250, height: 250 } },
+          {
+            fps: 10,
+            // Wide region: 1D barcodes are short but wide — a square box
+            // clips them out of the detection area.
+            qrbox: (vw, vh) => ({
+              width: Math.min(vw - 40, 320),
+              height: Math.min(vh - 40, 180),
+            }),
+          },
           (decoded) => {
             if (doneRef.current) return;
             doneRef.current = true;
@@ -111,7 +130,7 @@ export default function CashierScan() {
     <div className="cashier-wrap">
       <h1>VOUCHERA</h1>
       <div id="cashier-reader" className="camera-preview" />
-      {status === 'scanning' && <p className="muted scan-hint">Scanning… point the camera at the voucher QR code.</p>}
+      {status === 'scanning' && <p className="muted scan-hint">Scanning… point the camera at the voucher barcode.</p>}
       {status === 'starting' && <p className="muted scan-hint">Starting camera…</p>}
       {['denied', 'none', 'unsupported', 'error'].includes(status) && (
         <div className="card error-state">

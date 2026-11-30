@@ -25,6 +25,8 @@ export default function Redemptions() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [exporting, setExporting] = useState(''); // '' | 'csv' | 'xlsx' | 'pdf'
+  const [exportError, setExportError] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -53,6 +55,44 @@ export default function Redemptions() {
     setF({ from: '', to: '', store: '', cashier: '', voucher: '', campaign: '', minAmount: '', maxAmount: '', status: '' });
     setPage(1);
     setApplied({});
+    setExportError('');
+  };
+
+  // Exports the SAME filtered set the table shows; filename comes from the
+  // Content-Disposition header the server sets.
+  const exportRows = async (format) => {
+    setExporting(format);
+    setExportError('');
+    try {
+      const res = await api.get('/redemptions/export', {
+        params: { ...applied, format },
+        responseType: 'blob',
+      });
+      const disposition = res.headers['content-disposition'] || '';
+      const match = /filename="?([^";]+)"?/.exec(disposition);
+      const filename = match?.[1] || `redemptions.${format === 'xlsx' ? 'xlsx' : format}`;
+      const url = window.URL.createObjectURL(new Blob([res.data], { type: res.data.type }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      // Error bodies arrive as blobs — unwrap them for a readable message.
+      let msg = 'Export failed';
+      try {
+        const text = err.response?.data ? await err.response.data.text() : '';
+        const parsed = text ? JSON.parse(text) : null;
+        msg = parsed?.error || parsed?.message || msg;
+      } catch {
+        // Non-JSON failure (e.g. network) — keep the generic message.
+      }
+      setExportError(msg);
+    } finally {
+      setExporting('');
+    }
   };
 
   const managerScoped = user?.role === 'MANAGER';
@@ -61,7 +101,19 @@ export default function Redemptions() {
     <div className="container wide">
       <div className="page-head">
         <h1>Redemptions{managerScoped ? ' — my store' : ''}</h1>
+        <div className="actions">
+          <button className="btn secondary" disabled={!!exporting} onClick={() => exportRows('csv')}>
+            {exporting === 'csv' ? 'Exporting…' : 'Export CSV'}
+          </button>
+          <button className="btn secondary" disabled={!!exporting} onClick={() => exportRows('xlsx')}>
+            {exporting === 'xlsx' ? 'Exporting…' : 'Export Excel'}
+          </button>
+          <button className="btn secondary" disabled={!!exporting} onClick={() => exportRows('pdf')}>
+            {exporting === 'pdf' ? 'Exporting…' : 'Export PDF'}
+          </button>
+        </div>
       </div>
+      {exportError && <p className="error">{exportError}</p>}
 
       <form className="card filters-bar" onSubmit={apply}>
         <input type="date" className="input" value={f.from} onChange={(e) => set('from', e.target.value)} title="From date" />

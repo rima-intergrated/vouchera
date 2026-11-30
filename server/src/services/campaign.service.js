@@ -4,6 +4,7 @@ import VoucherRedemption from '../models/VoucherRedemption.js';
 import Store from '../models/Store.js';
 import { ApiError } from '../utils/ApiError.js';
 import { generateVoucherCode, round2 } from '../utils/helpers.js';
+import { assertBarcodeValue, isBarcodeVoucherType, nextBarcodeCodes } from '../utils/voucherCode.js';
 
 // ---------------------------------------------------------------------------
 // Campaign domain logic — deliberately separate from core voucher logic.
@@ -81,8 +82,8 @@ export async function generateVouchers(campaign, { expiryDate = null, createdBy 
 
   const batch = Math.min(remaining, MAX_GENERATE_PER_CALL);
   const value = round2(campaign.voucherValue);
-  const codes = new Set();
-  while (codes.size < batch) codes.add(generateVoucherCode());
+  const useBarcode = isBarcodeVoucherType(campaign.voucherType);
+  if (useBarcode) assertBarcodeValue(value);
 
   const template = {
     type: campaign.voucherType,
@@ -96,25 +97,48 @@ export async function generateVouchers(campaign, { expiryDate = null, createdBy 
     restrictions: { minPurchase: 0, notes: '' },
     createdBy,
   };
-  const docs = [...codes].map((code) => ({ ...template, code }));
+  const insertDocs = (codes) =>
+    Voucher.insertMany(codes.map((code) => ({ ...template, code })), { ordered: false });
 
   let created = [];
-  try {
-    created = await Voucher.insertMany(docs, { ordered: false });
-  } catch (err) {
-    const writeErrors = err?.writeErrors || [];
-    if (err?.code !== 11000 && !writeErrors.length) throw err;
-    // ordered:false keeps the non-colliding docs; top up any shortfall once.
-    created = await Voucher.find({ code: { $in: [...codes] } });
-    const shortfall = batch - created.length;
-    if (shortfall > 0) {
-      const extra = new Set();
-      while (extra.size < shortfall) extra.add(generateVoucherCode());
-      const more = await Voucher.insertMany(
-        [...extra].map((code) => ({ ...template, code })),
-        { ordered: true }
-      );
-      created = [...created, ...more];
+  if (useBarcode) {
+    // Sequential barcode codes (GIFT100SW0001…): the atomic counter hands
+    // out a fresh contiguous range each attempt, so a retry can only ever
+    // pick up the shortfall — never re-issue an already-used number.
+    for (let attempt = 0; attempt < 5 && created.length < batch; attempt += 1) {
+      const codes = await nextBarcodeCodes(value, batch - created.length);
+      try {
+        created = [...created, ...(await insertDocs(codes))];
+      } catch (err) {
+        if (err?.code !== 11000 && !err?.writeErrors?.length) throw err;
+        const landed = await Voucher.find({ code: { $in: codes } });
+        created = [...created, ...landed];
+      }
+    }
+    if (created.length < batch) {
+      throw ApiError.conflict('Could not allocate unique voucher codes — please try again');
+    }
+  } else {
+    const codes = new Set();
+    while (codes.size < batch) codes.add(generateVoucherCode());
+
+    try {
+      created = await insertDocs([...codes]);
+    } catch (err) {
+      const writeErrors = err?.writeErrors || [];
+      if (err?.code !== 11000 && !writeErrors.length) throw err;
+      // ordered:false keeps the non-colliding docs; top up any shortfall once.
+      created = await Voucher.find({ code: { $in: [...codes] } });
+      const shortfall = batch - created.length;
+      if (shortfall > 0) {
+        const extra = new Set();
+        while (extra.size < shortfall) extra.add(generateVoucherCode());
+        const more = await Voucher.insertMany(
+          [...extra].map((code) => ({ ...template, code })),
+          { ordered: true }
+        );
+        created = [...created, ...more];
+      }
     }
   }
 

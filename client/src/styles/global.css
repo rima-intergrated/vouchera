@@ -303,6 +303,7 @@ body {
 .print-value { font-size: 44px; font-weight: 900; color: var(--green); }
 .print-code { font-size: 22px; font-weight: 800; letter-spacing: 0.1em; margin: 8px 0; }
 .print-qr { width: 200px; height: 200px; margin: 8px auto; display: block; }
+.print-barcode { width: 100%; max-width: 360px; height: auto; margin: 12px auto; display: block; }
 .print-expiry { font-weight: 700; margin: 8px 0; }
 .print-terms { text-align: left; font-size: 12px; color: var(--muted); }
 .print-terms ul { margin: 6px 0; padding-left: 18px; }

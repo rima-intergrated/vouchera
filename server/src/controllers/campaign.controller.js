@@ -3,6 +3,7 @@ import Voucher from '../models/Voucher.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { audit, round2 } from '../utils/helpers.js';
+import { assertBarcodeValue } from '../utils/voucherCode.js';
 import {
   transition,
   assertEditable,
@@ -45,6 +46,9 @@ export const createCampaign = asyncHandler(async (req, res) => {
     throw ApiError.badRequest('Start date must not be after end date');
   }
   await assertEligibleStores(eligibleStores);
+  if (voucherType === 'FIXED_VALUE' && round2(voucherValue) > 0) {
+    assertBarcodeValue(round2(voucherValue));
+  }
 
   const campaign = await Campaign.create({
     name: name.trim(),
@@ -98,6 +102,11 @@ export const updateCampaign = asyncHandler(async (req, res) => {
   if (terms !== undefined) campaign.terms = terms;
   if (campaign.startsAt && campaign.endsAt && campaign.startsAt > campaign.endsAt) {
     throw ApiError.badRequest('Start date must not be after end date');
+  }
+  // The barcode scheme only represents whole thousands — reject a FIXED_VALUE
+  // blueprint that could never generate codes, before anything is persisted.
+  if (campaign.voucherType === 'FIXED_VALUE' && campaign.voucherValue > 0) {
+    assertBarcodeValue(campaign.voucherValue);
   }
 
   await campaign.save();

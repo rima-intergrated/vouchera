@@ -1,14 +1,25 @@
 import PDFDocument from 'pdfkit';
 import QRCode from 'qrcode';
+import { barcodePng } from '../utils/barcode.js';
 
-// Standalone voucher document (PDF): brand, value, code, QR, expiry, terms.
-// QR encodes the voucher code ONLY — never value or customer data.
+// Standalone voucher document (PDF): brand, value, code, barcode, QR, expiry, terms.
+// Barcode/QR encode the voucher code ONLY — never value or customer data.
 export function money(n) {
   return `K${Number(n).toLocaleString('en-MW', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
+// PNG IHDR stores width/height as big-endian uint32 at offsets 16/20 —
+// needed to scale the barcode without distorting it (barcodes must keep
+// their aspect ratio to stay scannable).
+function pngSize(buf) {
+  return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+}
+
 export async function buildVoucherPdf(voucher) {
-  const qrPng = await QRCode.toBuffer(voucher.code, { width: 360, margin: 1 });
+  const [qrPng, barcodeBuf] = await Promise.all([
+    QRCode.toBuffer(voucher.code, { width: 360, margin: 1 }),
+    barcodePng(voucher.code),
+  ]);
   const stores = (voucher.validStores ?? []).map((s) => s.name).filter(Boolean);
 
   return new Promise((resolve, reject) => {
@@ -36,7 +47,14 @@ export async function buildVoucherPdf(voucher) {
       .text(voucher.code, 60, y, { width: pageWidth, align: 'center' });
     y += 36;
 
-    const qrSize = 190;
+    // Barcode (CODE128) — width-only scaling preserves the aspect ratio.
+    const bcWidth = 260;
+    const bc = pngSize(barcodeBuf);
+    const bcHeight = Math.round(bcWidth * (bc.h / bc.w));
+    doc.image(barcodeBuf, (doc.page.width - bcWidth) / 2, y, { width: bcWidth, height: bcHeight });
+    y += bcHeight + 24;
+
+    const qrSize = 150;
     doc.image(qrPng, (doc.page.width - qrSize) / 2, y, { width: qrSize, height: qrSize });
     y += qrSize + 20;
 

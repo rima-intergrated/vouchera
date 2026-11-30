@@ -6,6 +6,8 @@ import Campaign from '../models/Campaign.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { audit, escapeRegExp, generateVoucherCode, round2 } from '../utils/helpers.js';
+import { assertBarcodeValue, isBarcodeVoucherType, nextBarcodeCode } from '../utils/voucherCode.js';
+import { barcodeDataUrl } from '../utils/barcode.js';
 
 const TERMINAL = ['FULLY_REDEEMED', 'EXPIRED', 'CANCELLED'];
 
@@ -93,17 +95,23 @@ export const createVoucher = asyncHandler(async (req, res) => {
     throw ApiError.badRequest('Voucher value must be at least 1');
   }
 
+  // Fixed-value vouchers carry sequential barcode codes (GIFT100SW0001…),
+  // so their value must map cleanly onto the GIFT{value÷1000} segment.
+  const barcode = isBarcodeVoucherType(type);
+  if (barcode) assertBarcodeValue(originalValue);
+
   if (new Date(expiryDate) <= new Date(issueDate)) {
     throw ApiError.badRequest('Expiry date must be after the issue date');
   }
   await assertRefs({ customer, campaign, validStores });
 
-  // Retry on the (astronomically unlikely) random code collision
+  // Retry on the (astronomically unlikely) code collision — barcode codes
+  // come from an atomic counter, random codes from the unique index.
   let voucher = null;
   for (let attempt = 0; attempt < 5 && !voucher; attempt += 1) {
     try {
       voucher = await Voucher.create({
-        code: generateVoucherCode(),
+        code: barcode ? await nextBarcodeCode(originalValue) : generateVoucherCode(),
         type,
         originalValue,
         remainingBalance: originalValue,
@@ -122,20 +130,20 @@ export const createVoucher = asyncHandler(async (req, res) => {
   }
   await voucher.populate(POPULATE);
   audit({ actor: req.user, action: 'voucher.create', entity: 'Voucher', entityId: String(voucher._id), metadata: { code: voucher.code, originalValue }, req });
-  res.status(201).json({ voucher: serialize(voucher), qrCode: await qrFor(voucher.code) });
+  res.status(201).json({ voucher: serialize(voucher), qrCode: await qrFor(voucher.code), barcode: await barcodeDataUrl(voucher.code) });
 });
 
 export const getVoucher = asyncHandler(async (req, res) => {
   await refreshExpiredStatuses();
   const voucher = await Voucher.findById(req.params.id).populate(POPULATE);
   if (!voucher) throw ApiError.notFound('Voucher not found');
-  res.json({ voucher: serialize(voucher), qrCode: await qrFor(voucher.code) });
+  res.json({ voucher: serialize(voucher), qrCode: await qrFor(voucher.code), barcode: await barcodeDataUrl(voucher.code) });
 });
 
 export const getVoucherQr = asyncHandler(async (req, res) => {
   const voucher = await Voucher.findById(req.params.id).select('code');
   if (!voucher) throw ApiError.notFound('Voucher not found');
-  res.json({ code: voucher.code, qrCode: await qrFor(voucher.code) });
+  res.json({ code: voucher.code, qrCode: await qrFor(voucher.code), barcode: await barcodeDataUrl(voucher.code) });
 });
 
 // Limited edit: DRAFT vouchers only (plus DRAFT -> ACTIVE activation).

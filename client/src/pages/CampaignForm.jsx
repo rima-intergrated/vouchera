@@ -114,7 +114,12 @@ export default function CampaignForm() {
           </select>
         </div>
         <div className="field" style={{ display: 'flex', gap: 10 }}>
-          <label style={{ flex: 1 }}>Voucher Value (MWK)<input type="number" min="0" step="0.01" className="input" disabled={ended || blueprintLocked} value={form.voucherValue} onChange={(e) => set('voucherValue', e.target.value)} /></label>
+          <label style={{ flex: 1 }}>Voucher Value (MWK)
+            <input type="number" min="0" step={form.voucherType === 'FIXED_VALUE' ? 1000 : 0.01} className="input" disabled={ended || blueprintLocked} value={form.voucherValue} onChange={(e) => set('voucherValue', e.target.value)} />
+            {form.voucherType === 'FIXED_VALUE' && form.voucherValue !== '' && Number(form.voucherValue) % 1000 !== 0 && (
+              <span className="muted small">Barcode codes need a multiple of 1,000.</span>
+            )}
+          </label>
           <label style={{ flex: 1 }}>Voucher Quantity<input type="number" min="0" step="1" className="input" disabled={ended || blueprintLocked} value={form.voucherQuantity} onChange={(e) => set('voucherQuantity', e.target.value)} /></label>
         </div>
         {blueprintLocked && <p className="muted small">Voucher blueprint is locked — {generatedCount} vouchers already generated.</p>}

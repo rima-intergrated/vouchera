@@ -74,8 +74,11 @@ export default function VoucherCreate() {
         </div>
         <div className="field">
           <label htmlFor="value">Voucher Value (MWK)</label>
-          <input id="value" className="input" type="number" min="1" step="1" required
+          <input id="value" className="input" type="number" min="1" step={form.type === 'FIXED_VALUE' ? 1000 : 1} required
             value={form.originalValue} onChange={(e) => set('originalValue', e.target.value)} />
+          {form.type === 'FIXED_VALUE' && (
+            <p className="muted small">Fixed-value vouchers get barcode codes — the value must be a multiple of 1,000 (e.g. 100000, 200000).</p>
+          )}
         </div>
         <div className="field">
           <label htmlFor="customer">Customer (optional)</label>

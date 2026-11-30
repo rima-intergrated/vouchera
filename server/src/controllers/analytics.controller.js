@@ -7,6 +7,7 @@ import Customer from '../models/Customer.js';
 import WalletTransaction from '../models/WalletTransaction.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { sendCsv, wantsCsv } from '../utils/csv.js';
 
 // ---------------------------------------------------------------------------
 // Shared helpers
@@ -35,23 +36,6 @@ function scopedStore(req) {
 
 function usd2(expr) {
   return { $round: [expr, 2] };
-}
-
-// Minimal CSV writer: columns [{ key, label }], values quoted/escaped.
-function sendCsv(res, filename, columns, rows) {
-  const esc = (v) => {
-    const s = v === null || v === undefined ? '' : String(v);
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  const lines = [columns.map((c) => esc(c.label)).join(',')];
-  for (const row of rows) lines.push(columns.map((c) => esc(row[c.key])).join(','));
-  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-  res.send(`\uFEFF${lines.join('\n')}`);
-}
-
-function wantsCsv(req) {
-  return String(req.query.format || '').toLowerCase() === 'csv';
 }
 
 // ---------------------------------------------------------------------------

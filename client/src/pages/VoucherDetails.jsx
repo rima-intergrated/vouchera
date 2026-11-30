@@ -74,7 +74,7 @@ export default function VoucherDetails() {
     );
   }
 
-  const { voucher, qrCode } = data;
+  const { voucher, qrCode, barcode } = data;
   const canSuspend = isAdmin && ['ACTIVE', 'PARTIALLY_REDEEMED'].includes(voucher.status);
   const canCancel = isAdmin && !['FULLY_REDEEMED', 'EXPIRED', 'CANCELLED'].includes(voucher.status);
   const canReactivate = isAdmin && voucher.status === 'SUSPENDED';
@@ -121,9 +121,19 @@ export default function VoucherDetails() {
           </dl>
         </div>
         <div className="card qr-card no-print">
-          <h2>QR Code</h2>
-          <img src={qrCode} alt={`QR code for voucher ${voucher.code}`} width="256" height="256" />
+          <h2>{barcode ? 'Barcode' : 'QR Code'}</h2>
+          {barcode ? (
+            <img src={barcode} alt={`Barcode for voucher ${voucher.code}`} style={{ width: '100%', maxWidth: 320, height: 'auto' }} />
+          ) : (
+            <img src={qrCode} alt={`QR code for voucher ${voucher.code}`} width="256" height="256" />
+          )}
           <p className="muted small">Encodes the voucher code only — no value or customer data.</p>
+          {barcode && qrCode && (
+            <>
+              <h2 style={{ marginTop: 12 }}>QR Code</h2>
+              <img src={qrCode} alt={`QR code for voucher ${voucher.code}`} width="140" height="140" />
+            </>
+          )}
         </div>
       </div>
 
@@ -159,7 +169,7 @@ export default function VoucherDetails() {
       {canReload && <GiftCardReload voucherId={id} onReloaded={retry} />}
       <DeliveryPanel voucherId={id} voucherCode={voucher.code} canNotify={canNotify} />
 
-      <PrintVoucher voucher={voucher} qrCode={qrCode} />
+      <PrintVoucher voucher={voucher} qrCode={qrCode} barcode={barcode} />
     </div>
   );
 }
