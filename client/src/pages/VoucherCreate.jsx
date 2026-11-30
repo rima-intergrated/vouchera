@@ -13,6 +13,7 @@ export default function VoucherCreate() {
   const navigate = useNavigate();
   const { stores, customers, campaigns, loading: lookupsLoading, error: lookupsError } = useLookup();
   const [form, setForm] = useState({ type: 'FIXED_VALUE', originalValue: '', customer: '', campaign: '', validStores: [], expiryDate: defaultExpiry(), notes: '' });
+  const [selectedValue, setSelectedValue] = useState('');
   const expiryTouched = useRef(false);
 
   // Real settings consumer: the default expiry follows voucher.defaultExpiryDays.
@@ -27,12 +28,45 @@ export default function VoucherCreate() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
-  const toggleStore = (id) =>
-    setForm((f) => ({
-      ...f,
-      validStores: f.validStores.includes(id) ? f.validStores.filter((s) => s !== id) : [...f.validStores, id],
-    }));
+  return (
+    <div className="container" style={{ maxWidth: 640 }}>
+      <p><Link to="/vouchers">← Back to vouchers</Link></p>
+      <h1>Create Voucher</h1>
+      <form className="card" onSubmit={submit}>
+        <div className="field">
+          <label htmlFor="type">Voucher Type</label>
+          <select id="type" className="select" value={form.type} onChange={(e) => set('type', e.target.value)}>
+            <option value="FIXED_VALUE">Fixed value</option>
+            <option value="GIFT_CARD">Gift card (reloadable)</option>
+          </select>
+        </div>
+        <div className="field">
+          <label>Predefined Value</label>
+          <select
+            id="predefValue"
+            className="select"
+            value={selectedValue || ''}
+            onChange={(e) => onValueSelect(e.target.value)}
+          >
+            <option value="">— Select Value —</option>
+            <option value="100000">100,000 (GIFT100SW0001)</option>
+            <option value="200000">200,000 (GIFT200SW0001)</option>
+            <option value="300000">300,000 (GIFT300SW0001)</option>
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="value">Voucher Value (MWK)</label>
+          <input id="value" className="input" type="number" min="0" step={form.type === 'FIXED_VALUE' ? 1000 : 1} required
+            value={form.originalValue} onChange={(e) => set('originalValue', e.target.value)} />
+          {form.type === 'FIXED_VALUE' && form.originalValue && Number(form.originalValue) % 1000 !== 0 && (
+            <p className="muted small">Fixed-value vouchers get barcode codes — the value must be a multiple of 1,000 (e.g. 100000, 200000).</p>
+          )}
+        </div>
+
+  const onValueSelect = (value) => {
+    setSelectedValue(value);
+    set('originalValue', value);
+  };
 
   const submit = async (e) => {
     e.preventDefault();
