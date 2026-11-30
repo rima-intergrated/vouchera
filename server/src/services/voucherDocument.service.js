@@ -31,7 +31,7 @@ async function buildGiftCardPdf(voucher, barcodeBuf) {
 
     doc.rect(0, 0, pw, ph).fill('#dd0000');
 
-    doc.image(shopwiseLogoPath, 5.85225, 2.4375, { width: 110.7, height: undefined, fit: [110.7, 24.3], align: 'left', valign: 'top' });
+    doc.image(shopwiseLogoPath, 4.9744125, 2.4375, { width: 105.165, height: undefined, fit: [105.165, 23.085], align: 'left', valign: 'top' });
 
     doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(4.1)
       .text('TERMS & CONDITIONS', 8.5, 29.0);
