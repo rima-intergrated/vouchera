@@ -12,8 +12,18 @@ function defaultExpiry(days = 365) {
 export default function VoucherCreate() {
   const navigate = useNavigate();
   const { stores, customers, campaigns, loading: lookupsLoading, error: lookupsError } = useLookup();
-  const [form, setForm] = useState({ type: 'FIXED_VALUE', originalValue: '', customer: '', campaign: '', validStores: [], expiryDate: defaultExpiry(), notes: '' });
+  const [form, setForm] = useState({
+    type: 'FIXED_VALUE',
+    originalValue: '',
+    customer: '',
+    campaign: '',
+    validStores: [],
+    expiryDate: defaultExpiry(),
+    notes: '',
+  });
   const [selectedValue, setSelectedValue] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
   const expiryTouched = useRef(false);
 
   // Real settings consumer: the default expiry follows voucher.defaultExpiryDays.
@@ -25,43 +35,16 @@ export default function VoucherCreate() {
       }
     }).catch(() => {});
   }, []);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
 
-  return (
-    <div className="container" style={{ maxWidth: 640 }}>
-      <p><Link to="/vouchers">← Back to vouchers</Link></p>
-      <h1>Create Voucher</h1>
-      <form className="card" onSubmit={submit}>
-        <div className="field">
-          <label htmlFor="type">Voucher Type</label>
-          <select id="type" className="select" value={form.type} onChange={(e) => set('type', e.target.value)}>
-            <option value="FIXED_VALUE">Fixed value</option>
-            <option value="GIFT_CARD">Gift card (reloadable)</option>
-          </select>
-        </div>
-        <div className="field">
-          <label>Predefined Value</label>
-          <select
-            id="predefValue"
-            className="select"
-            value={selectedValue || ''}
-            onChange={(e) => onValueSelect(e.target.value)}
-          >
-            <option value="">— Select Value —</option>
-            <option value="100000">100,000 (GIFT100SW0001)</option>
-            <option value="200000">200,000 (GIFT200SW0001)</option>
-            <option value="300000">300,000 (GIFT300SW0001)</option>
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="value">Voucher Value (MWK)</label>
-          <input id="value" className="input" type="number" min="0" step={form.type === 'FIXED_VALUE' ? 1000 : 1} required
-            value={form.originalValue} onChange={(e) => set('originalValue', e.target.value)} />
-          {form.type === 'FIXED_VALUE' && form.originalValue && Number(form.originalValue) % 1000 !== 0 && (
-            <p className="muted small">Fixed-value vouchers get barcode codes — the value must be a multiple of 1,000 (e.g. 100000, 200000).</p>
-          )}
-        </div>
+  const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
+
+  const toggleStore = (id) =>
+    setForm((f) => ({
+      ...f,
+      validStores: f.validStores.includes(id)
+        ? f.validStores.filter((x) => x !== id)
+        : [...f.validStores, id],
+    }));
 
   const onValueSelect = (value) => {
     setSelectedValue(value);
@@ -106,14 +89,42 @@ export default function VoucherCreate() {
             <option value="GIFT_CARD">Gift card (reloadable)</option>
           </select>
         </div>
+
+        <div className="field">
+          <label htmlFor="predefValue">Predefined Value</label>
+          <select
+            id="predefValue"
+            className="select"
+            value={selectedValue}
+            onChange={(e) => onValueSelect(e.target.value)}
+          >
+            <option value="">— Select Value —</option>
+            <option value="100000">100,000 (GIFT100SW0001)</option>
+            <option value="200000">200,000 (GIFT200SW0001)</option>
+            <option value="300000">300,000 (GIFT300SW0001)</option>
+          </select>
+        </div>
+
         <div className="field">
           <label htmlFor="value">Voucher Value (MWK)</label>
-          <input id="value" className="input" type="number" min="0" step={form.type === 'FIXED_VALUE' ? 1000 : 1} required
-            value={form.originalValue} onChange={(e) => set('originalValue', e.target.value)} />
+          <input
+            id="value"
+            className="input"
+            type="number"
+            min="1000"
+            step="1000"
+            required
+            value={form.originalValue}
+            onChange={(e) => {
+              setSelectedValue('');
+              set('originalValue', e.target.value);
+            }}
+          />
           {form.type === 'FIXED_VALUE' && form.originalValue && Number(form.originalValue) % 1000 !== 0 && (
             <p className="muted small">Fixed-value vouchers get barcode codes — the value must be a multiple of 1,000 (e.g. 100000, 200000).</p>
           )}
         </div>
+
         <div className="field">
           <label htmlFor="customer">Customer (optional)</label>
           <select id="customer" className="select" value={form.customer} onChange={(e) => set('customer', e.target.value)}>
@@ -121,6 +132,7 @@ export default function VoucherCreate() {
             {customers.map((c) => <option key={c._id} value={c._id}>{c.name}{c.phone ? ` · ${c.phone}` : ''}</option>)}
           </select>
         </div>
+
         <div className="field">
           <label htmlFor="campaign">Campaign (optional)</label>
           <select id="campaign" className="select" value={form.campaign} onChange={(e) => set('campaign', e.target.value)}>
@@ -128,6 +140,7 @@ export default function VoucherCreate() {
             {campaigns.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
           </select>
         </div>
+
         <div className="field">
           <label>Valid Stores (none selected = all stores)</label>
           <div className="check-grid">
@@ -139,14 +152,24 @@ export default function VoucherCreate() {
             ))}
           </div>
         </div>
+
         <div className="field">
           <label htmlFor="expiry">Expiry Date</label>
-          <input id="expiry" className="input" type="date" required value={form.expiryDate} onChange={(e) => { expiryTouched.current = true; set('expiryDate', e.target.value); }} />
+          <input
+            id="expiry"
+            className="input"
+            type="date"
+            required
+            value={form.expiryDate}
+            onChange={(e) => { expiryTouched.current = true; set('expiryDate', e.target.value); }}
+          />
         </div>
+
         <div className="field">
           <label htmlFor="notes">Notes</label>
           <textarea id="notes" className="input" rows="3" value={form.notes} onChange={(e) => set('notes', e.target.value)} />
         </div>
+
         {error && <p className="error">{error}</p>}
         <button className="btn" type="submit" disabled={saving} style={{ width: '100%' }}>
           {saving ? 'Creating…' : 'Create Voucher'}
@@ -155,4 +178,3 @@ export default function VoucherCreate() {
     </div>
   );
 }
- 
