@@ -16,58 +16,54 @@ function pngSize(buf) {
   return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
 }
 
-const giftCardTemplatePath = fileURLToPath(new URL('../assets/giftcard-template.jpg', import.meta.url));
-
 async function buildGiftCardPdf(voucher, barcodeBuf) {
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 0 });
+    const doc = new PDFDocument({ size: [242.645, 140.031], margin: 0 });
     const chunks = [];
     doc.on('data', (c) => chunks.push(c));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
 
-    const templateWidth = 1011;
-    const templateHeight = 583;
-    const pageWidth = doc.page.width;
-    const pageHeight = doc.page.height;
-    const scale = Math.min(pageWidth / templateWidth, pageHeight / templateHeight);
-    const renderedWidth = templateWidth * scale;
-    const renderedHeight = templateHeight * scale;
-    const templateX = (pageWidth - renderedWidth) / 2;
-    const templateY = (pageHeight - renderedHeight) / 2;
+    const pw = doc.page.width;
+    const ph = doc.page.height;
 
-    doc.image(giftCardTemplatePath, templateX, templateY, {
-      width: renderedWidth,
-      height: renderedHeight,
-    });
+    doc.rect(0, 0, pw, ph).fill('#dd0000');
 
-    // Blank white inset in the supplied template: approximately
-    // x=451..971 and y=135..293 in the original 1011x583 image.
-    const inset = {
-      x: templateX + 451 * scale,
-      y: templateY + 135 * scale,
-      width: 520 * scale,
-      height: 158 * scale,
-    };
+    doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(10.2)
+      .text('SHOPWISE', 8.5, 9.5, { width: 80, lineBreak: false });
 
-    const barcodeMaxWidth = Math.min(inset.width - 24 * scale, 400 * scale);
+    doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(4.1)
+      .text('TERMS & CONDITIONS', 8.5, 32.5);
+
+    const terms = 'This gift card is redeemable at any Shopwise store. This card is valid for three (3) months from the date of purchase. This card is redeemable once only, in a single transaction. Any unused balance will be forfeited upon redemption or expiry. Should the purchase value exceed the card value, the difference must be settled by the customer. This card cannot be exchanged for cash, refunded or reloaded. This card must be activated at the time of purchase to be valid. The safekeeping of this gift card is the sole responsibility of the cardholder. Shopwise shall not be held liable for any loss, theft, damage or unauthorised use resulting from the cardholder\'s negligence.';
+    doc.fillColor('#FFFFFF').font('Helvetica').fontSize(2.9)
+      .text(terms, 8.5, 39.5, { width: 94, height: 55, lineBreak: true });
+
+    const panelX = 108;
+    const panelY = 31.8;
+    const panelW = 124.8;
+    const panelH = 37.5;
+    doc.roundedRect(panelX, panelY, panelW, panelH, 2.5).fillAndStroke('#FFFFFF', '#D7D7D7');
+
     const bc = pngSize(barcodeBuf);
-    const barcodeWidth = barcodeMaxWidth;
-    const barcodeHeight = barcodeWidth * (bc.h / bc.w);
-    const barcodeX = inset.x + (inset.width - barcodeWidth) / 2;
-    const barcodeY = inset.y + Math.max(10 * scale, (inset.height - barcodeHeight - 26 * scale) / 2);
-
-    doc.image(barcodeBuf, barcodeX, barcodeY, {
-      width: barcodeWidth,
-      height: barcodeHeight,
+    const barcodeW = 108;
+    const barcodeH = Math.min(22, barcodeW * (bc.h / bc.w));
+    doc.image(barcodeBuf, panelX + (panelW - barcodeW) / 2, panelY + 5.2, {
+      width: barcodeW,
+      height: barcodeH,
     });
-
-    doc.fillColor('#1A2332').font('Helvetica-Bold').fontSize(11 * scale)
-      .text(voucher.code, inset.x, barcodeY + barcodeHeight + 8 * scale, {
-        width: inset.width,
+    doc.fillColor('#111111').font('Courier-Bold').fontSize(4.2)
+      .text(voucher.code, panelX, panelY + panelH - 8.2, {
+        width: panelW,
         align: 'center',
         lineBreak: false,
+        characterSpacing: 0.7,
       });
+
+    doc.rect(0, 106.8, pw, 17.1).fill('#111111');
+
+    doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(7.5)
+      .text(money(voucher.originalValue), pw - 58, 10, { width: 49, align: 'right', lineBreak: false });
 
     doc.end();
   });
