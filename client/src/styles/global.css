@@ -31,8 +31,8 @@
 }
 .gift-card-logo {
   position: absolute;
-  left: 3.56%;
-  top: 3.77%;
+  left: 3.20%;
+  top: 2.50%;
   width: 30%;
   height: 14.4%;
   z-index: 3;
@@ -47,7 +47,7 @@
 .gift-card-terms {
   position: absolute;
   left: 3.56%;
-  top: 20.81%;
+  top: 18.70%;
   width: 39%;
   text-align: left;
 }
