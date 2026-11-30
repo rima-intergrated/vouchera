@@ -92,7 +92,8 @@ function GiftCardPreview({ voucher, code: initialCode }) {
 }
 
 export default function PrintVoucher({ voucher, qrCode, barcode }) {
-  if (voucher.type === 'GIFT_CARD') return <GiftCardPreview voucher={voucher} code={voucher.code} />;
+  const isGiftCardVoucher = voucher.type === 'GIFT_CARD' || /^GIFT\d+SW/i.test(voucher.code);
+  if (isGiftCardVoucher) return <GiftCardPreview voucher={voucher} code={voucher.code} />;
 
   return (
     <div className="print-sheet">
