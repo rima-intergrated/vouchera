@@ -44,6 +44,7 @@ const voucherSchema = new mongoose.Schema(
       department: { type: String, default: null },
     },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    activatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   },
   { timestamps: true }
 );

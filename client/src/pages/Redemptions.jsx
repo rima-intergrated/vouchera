@@ -155,7 +155,7 @@ export default function Redemptions() {
             <>
               <table className="table">
                 <thead>
-                  <tr><th>Reference</th><th>Source</th><th>Voucher / Wallet</th><th>Amount</th><th>Store</th><th>Cashier</th><th>POS Txn</th><th>Date/Time</th><th>Status</th></tr>
+                  <tr><th>Reference</th><th>Source</th><th>Voucher / Wallet</th><th>Amount</th><th>Customer Name</th><th>Customer Contact</th><th>Activated By (Admin)</th><th>Store</th><th>Cashier</th><th>Sales Receipt No</th><th>Date/Time</th><th>Status</th></tr>
                 </thead>
                 <tbody>
                   {data.items.map((r) => (
@@ -164,6 +164,9 @@ export default function Redemptions() {
                       <td>{r.source ?? 'VOUCHER'}</td>
                       <td>{r.voucherCode ?? r.walletCode ?? r.customer?.name ?? '—'}</td>
                       <td>{formatMWK(r.amountRedeemed)}</td>
+                      <td>{r.customer?.name ?? '—'}</td>
+                      <td>{r.customer?.phone ?? '—'}</td>
+                      <td>{r.activatedBy?.name ?? '—'}</td>
                       <td>{r.store?.name ?? '—'}</td>
                       <td>{r.cashier?.name ?? '—'}</td>
                       <td>{r.posTransactionReference}</td>

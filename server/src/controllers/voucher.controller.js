@@ -25,6 +25,7 @@ const POPULATE = [
   { path: 'campaign', select: 'name code' },
   { path: 'validStores', select: 'name code' },
   { path: 'createdBy', select: 'name email' },
+  { path: 'activatedBy', select: 'name email' },
 ];
 
 function serialize(v) {
@@ -123,6 +124,7 @@ export const createVoucher = asyncHandler(async (req, res) => {
         validStores,
         restrictions: { minPurchase: 0, notes: '', ...restrictions },
         createdBy: req.user._id,
+        activatedBy: status === 'ACTIVE' ? req.user._id : null,
       });
     } catch (err) {
       if (err?.code !== 11000 || attempt === 4) throw err;
@@ -166,7 +168,10 @@ export const updateVoucher = asyncHandler(async (req, res) => {
   if (campaign !== undefined) voucher.campaign = campaign;
   if (validStores !== undefined) voucher.validStores = validStores;
   if (restrictions?.notes !== undefined) voucher.restrictions.notes = restrictions.notes;
-  if (status === 'ACTIVE') voucher.status = 'ACTIVE';
+  if (status === 'ACTIVE') {
+    voucher.status = 'ACTIVE';
+    voucher.activatedBy = req.user._id;
+  }
   await voucher.save();
   await voucher.populate(POPULATE);
   const activated = status === 'ACTIVE';

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useAnalytics, useRedemptions, downloadCsv } from '../hooks/useReports.js';
+import { useAnalytics, useRedemptions, downloadReportExport } from '../hooks/useReports.js';
 import { useLookup } from '../hooks/useVouchers.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import ReceiptModal from '../components/ReceiptModal.jsx';
@@ -62,17 +62,16 @@ function Totals({ items }) {
 
 function AnalyticsTab({ endpoint, params, csvName, children }) {
   const { data, loading, error, retry } = useAnalytics(endpoint, params);
-  const [exporting, setExporting] = useState(false);
+  const [exporting, setExporting] = useState('');
 
-  const onExport = async () => {
-    setExporting(true);
+  const onExport = async (format) => {
+    setExporting(format);
     try {
-      await downloadCsv(endpoint, params, csvName);
-    } catch {
-      // eslint-disable-next-line no-alert
-      alert('CSV export failed. Try again.');
+      await downloadReportExport(format, data, csvName.replace(/\.csv$/, ''));
+    } catch (err) {
+      alert(err?.message || 'Report export failed. Try again.');
     } finally {
-      setExporting(false);
+      setExporting('');
     }
   };
 
@@ -89,8 +88,14 @@ function AnalyticsTab({ endpoint, params, csvName, children }) {
     <>
       {children(data)}
       <div style={{ marginTop: 12 }}>
-        <button className="btn secondary" onClick={onExport} disabled={exporting}>
+        <button className="btn secondary" onClick={() => onExport('csv')} disabled={exporting}>
           {exporting ? 'Exporting…' : 'Export CSV'}
+        </button>
+        <button className="btn secondary" onClick={() => onExport('xlsx')} disabled={exporting} style={{ marginLeft: 8 }}>
+          {exporting ? 'Exporting…' : 'Export Excel'}
+        </button>
+        <button className="btn secondary" onClick={() => onExport('pdf')} disabled={exporting} style={{ marginLeft: 8 }}>
+          {exporting ? 'Exporting…' : 'Export PDF'}
         </button>
       </div>
     </>
@@ -326,7 +331,7 @@ function SalesTab({ stores, user }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [exporting, setExporting] = useState(false);
+  const [exporting, setExporting] = useState('');
   const [receiptId, setReceiptId] = useState(null);
 
   const load = useCallback(async () => {
@@ -351,15 +356,14 @@ function SalesTab({ stores, user }) {
     load();
   }, [load]);
 
-  const onExport = async () => {
-    setExporting(true);
+  const onExport = async (format) => {
+    setExporting(format);
     try {
-      await downloadCsv('sales-ledger', { from, to, store, tender }, 'sales-ledger.csv');
-    } catch {
-      // eslint-disable-next-line no-alert
-      alert('CSV export failed. Try again.');
+      await downloadReportExport(format, data, 'sales-ledger');
+    } catch (err) {
+      alert(err?.message || 'Sales ledger export failed. Try again.');
     } finally {
-      setExporting(false);
+      setExporting('');
     }
   };
 
@@ -430,8 +434,14 @@ function SalesTab({ stores, user }) {
               <button className="btn secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Prev</button>
               <span className="muted">Page {data.pagination.page} of {Math.max(1, data.pagination.pages)}</span>
               <button className="btn secondary" disabled={page >= data.pagination.pages} onClick={() => setPage((p) => p + 1)}>Next</button>
-              <button className="btn secondary" disabled={exporting} onClick={onExport} style={{ marginLeft: 'auto' }}>
-                {exporting ? 'Exporting…' : 'Export CSV'}
+              <button className="btn secondary" disabled={exporting} onClick={() => onExport('csv')} style={{ marginLeft: 'auto' }}>
+                {exporting === 'csv' ? 'Exporting…' : 'Export CSV'}
+              </button>
+              <button className="btn secondary" disabled={exporting} onClick={() => onExport('xlsx')} style={{ marginLeft: 8 }}>
+                {exporting === 'xlsx' ? 'Exporting…' : 'Export Excel'}
+              </button>
+              <button className="btn secondary" disabled={exporting} onClick={() => onExport('pdf')} style={{ marginLeft: 8 }}>
+                {exporting === 'pdf' ? 'Exporting…' : 'Export PDF'}
               </button>
             </div>
           </div>
