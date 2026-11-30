@@ -1,6 +1,7 @@
 import PDFDocument from 'pdfkit';
 import QRCode from 'qrcode';
 import { barcodePng } from '../utils/barcode.js';
+import { fileURLToPath } from 'node:url';
 
 // Standalone voucher document (PDF): brand, value, code, barcode, QR, expiry, terms.
 // Barcode/QR encode the voucher code ONLY — never value or customer data.
@@ -15,11 +16,73 @@ function pngSize(buf) {
   return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
 }
 
+const giftCardTemplatePath = fileURLToPath(new URL('../assets/giftcard-template.jpg', import.meta.url));
+
+async function buildGiftCardPdf(voucher, barcodeBuf) {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 0 });
+    const chunks = [];
+    doc.on('data', (c) => chunks.push(c));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+
+    const templateWidth = 1011;
+    const templateHeight = 583;
+    const pageWidth = doc.page.width;
+    const pageHeight = doc.page.height;
+    const scale = Math.min(pageWidth / templateWidth, pageHeight / templateHeight);
+    const renderedWidth = templateWidth * scale;
+    const renderedHeight = templateHeight * scale;
+    const templateX = (pageWidth - renderedWidth) / 2;
+    const templateY = (pageHeight - renderedHeight) / 2;
+
+    doc.image(giftCardTemplatePath, templateX, templateY, {
+      width: renderedWidth,
+      height: renderedHeight,
+    });
+
+    // Blank white inset in the supplied template: approximately
+    // x=451..971 and y=135..293 in the original 1011x583 image.
+    const inset = {
+      x: templateX + 451 * scale,
+      y: templateY + 135 * scale,
+      width: 520 * scale,
+      height: 158 * scale,
+    };
+
+    const barcodeMaxWidth = Math.min(inset.width - 24 * scale, 400 * scale);
+    const bc = pngSize(barcodeBuf);
+    const barcodeWidth = barcodeMaxWidth;
+    const barcodeHeight = barcodeWidth * (bc.h / bc.w);
+    const barcodeX = inset.x + (inset.width - barcodeWidth) / 2;
+    const barcodeY = inset.y + Math.max(10 * scale, (inset.height - barcodeHeight - 26 * scale) / 2);
+
+    doc.image(barcodeBuf, barcodeX, barcodeY, {
+      width: barcodeWidth,
+      height: barcodeHeight,
+    });
+
+    doc.fillColor('#1A2332').font('Helvetica-Bold').fontSize(11 * scale)
+      .text(voucher.code, inset.x, barcodeY + barcodeHeight + 8 * scale, {
+        width: inset.width,
+        align: 'center',
+        lineBreak: false,
+      });
+
+    doc.end();
+  });
+}
+
 export async function buildVoucherPdf(voucher) {
   const [qrPng, barcodeBuf] = await Promise.all([
     QRCode.toBuffer(voucher.code, { width: 360, margin: 1 }),
     barcodePng(voucher.code),
   ]);
+
+  if (voucher.type === 'GIFT_CARD') {
+    return buildGiftCardPdf(voucher, barcodeBuf);
+  }
+
   const stores = (voucher.validStores ?? []).map((s) => s.name).filter(Boolean);
 
   return new Promise((resolve, reject) => {
