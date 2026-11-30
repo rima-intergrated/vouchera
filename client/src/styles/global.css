@@ -58,8 +58,9 @@
 }
 .gift-card-terms p {
   margin: 0;
-  font-size: clamp(8px, 1.58vw, 16px);
+  font-size: clamp(7px, 1.34vw, 13.6px);
   line-height: 1.32;
+  text-align: justify;
 }
 .gift-card-barcode-panel {
   position: absolute;
