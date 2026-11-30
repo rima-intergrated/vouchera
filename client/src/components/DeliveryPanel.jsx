@@ -48,7 +48,10 @@ export default function DeliveryPanel({ voucherId, voucherCode, canNotify }) {
     setDownloading(true);
     setFeedback({ kind: '', text: '' });
     try {
-      const { data } = await api.get(`/vouchers/${voucherId}/pdf`, { responseType: 'blob' });
+      const { data } = await api.get(`/vouchers/${voucherId}/pdf`, {
+        responseType: 'blob',
+        timeout: 60000,
+      });
       const url = window.URL.createObjectURL(new Blob([data], { type: 'application/pdf' }));
       const a = document.createElement('a');
       a.href = url;
