@@ -217,6 +217,7 @@ export const redeemVoucher = asyncHandler(async (req, res) => {
         source: voucher.type === 'GIFT_CARD' ? 'GIFT_CARD' : 'VOUCHER',
         voucher: voucher._id,
         voucherCode: voucher.code,
+        customer: voucher.customer ?? null,
         amountRedeemed: charge,
         previousBalance,
         newBalance: updated.remainingBalance,

@@ -69,6 +69,7 @@ const DETAIL_STAGES = [
   { $lookup: { from: 'customers', localField: 'customer', foreignField: '_id', as: '_customer' } },
   { $lookup: { from: 'users', localField: '_voucher.activatedBy', foreignField: '_id', as: '_activatedBy' } },
   { $lookup: { from: 'users', localField: '_voucher.createdBy', foreignField: '_id', as: '_createdBy' } },
+  { $lookup: { from: 'customers', localField: '_voucher.customer', foreignField: '_id', as: '_voucherCustomer' } },
   { $unwind: { path: '$_store', preserveNullAndEmptyArrays: true } },
   { $unwind: { path: '$_cashier', preserveNullAndEmptyArrays: true } },
   { $unwind: { path: '$_customer', preserveNullAndEmptyArrays: true } },
@@ -92,7 +93,10 @@ const DETAIL_STAGES = [
       status: '$_voucher.status',
       store: { name: '$_store.name', code: '$_store.code' },
       cashier: { name: '$_cashier.name', email: '$_cashier.email' },
-      customer: { name: '$_customer.name', phone: '$_customer.phone' },
+      customer: {
+        name: { $ifNull: ['$_customer.name', '$_voucherCustomer.name'] },
+        phone: { $ifNull: ['$_customer.phone', '$_voucherCustomer.phone'] },
+      },
       activatedBy: {
         name: { $ifNull: ['$_activatedBy.name', '$_createdBy.name'] },
         email: { $ifNull: ['$_activatedBy.email', '$_createdBy.email'] },
