@@ -46,6 +46,7 @@ export default function DeliveryPanel({ voucherId, voucherCode, canNotify }) {
 
   const downloadPdf = async () => {
     setDownloading(true);
+    setFeedback({ kind: '', text: '' });
     try {
       const { data } = await api.get(`/vouchers/${voucherId}/pdf`, { responseType: 'blob' });
       const url = window.URL.createObjectURL(new Blob([data], { type: 'application/pdf' }));
@@ -56,8 +57,12 @@ export default function DeliveryPanel({ voucherId, voucherCode, canNotify }) {
       a.click();
       a.remove();
       window.URL.revokeObjectURL(url);
-    } catch {
-      setFeedback({ kind: 'error', text: 'PDF download failed. Try again.' });
+    } catch (err) {
+      const message = err.response?.data?.error
+        || err.response?.statusText
+        || err.message
+        || 'Try again.';
+      setFeedback({ kind: 'error', text: `PDF download failed: ${message}` });
     } finally {
       setDownloading(false);
     }
