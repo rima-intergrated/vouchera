@@ -12,85 +12,89 @@
   --radius: 12px;
 }
 
-/* Dynamic gift-card preview: 1011 × 583px at 300 ppi. */
+/* Gift-card composition — all positions are relative to the 1011×583 card. */
 .gift-card-sheet {
-  --gift-card-red: #dd0000;
   width: 100%;
   max-width: 1011px;
+  margin: 18px auto 0;
   display: flex;
   justify-content: center;
-  margin: 18px auto 0;
-  container-type: inline-size;
 }
 .gift-card {
+  position: relative;
   width: 100%;
   max-width: 1011px;
+  height: auto;
   aspect-ratio: 1011 / 583;
   overflow: hidden;
   border-radius: 12px;
-  background: var(--gift-card-red);
+  background: #dd0000;
   color: #fff;
-  box-shadow: 0 12px 30px rgba(11, 37, 69, 0.16);
 }
 .gift-card-logo {
   position: absolute;
-  left: 3.5cqw;
-  top: 3.8cqw;
+  left: 3.56%;
+  top: 3.77%;
+  width: 25%;
+  height: 12%;
+  z-index: 3;
+}
+.gift-card-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: left center;
+}
+.gift-card-logo-fallback {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
-  gap: 1.1cqw;
+  color: #fff;
   font-family: Arial Black, Impact, sans-serif;
-  font-size: 4.2cqw;
+  font-size: clamp(16px, 2.8vw, 32px);
   font-weight: 900;
   letter-spacing: 0.08em;
 }
-.gift-card-logo img {
-  height: 7.1cqw;
-  max-height: 72px;
-  width: auto;
-  object-fit: contain;
-}
 .gift-card-terms {
   position: absolute;
-  left: 3.5cqw;
-  top: 13.8cqw;
-  width: 39cqw;
+  left: 3.56%;
+  top: 22.47%;
+  width: 39%;
+  height: 55%;
   text-align: left;
 }
 .gift-card-terms h2 {
-  margin: 0 0 1.1cqw;
-  font-size: 1.7cqw;
+  margin: 0 0 2%;
+  font-size: clamp(10px, 1.68vw, 17px);
   line-height: 1;
-  letter-spacing: 0.04em;
 }
 .gift-card-terms p {
   margin: 0;
-  font-size: 1.6cqw;
+  font-size: clamp(8px, 1.58vw, 16px);
   line-height: 1.32;
-  text-align: left;
 }
 .gift-card-barcode-panel {
   position: absolute;
-  left: 44.6cqw;
-  top: 13.15cqw;
-  width: 51.5cqw;
-  height: 15.5cqw;
-  box-sizing: border-box;
+  left: 44.61%;
+  top: 22.81%;
+  width: 51.43%;
+  height: 26.93%;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
   border: 1px solid #d7d7d7;
-  border-radius: 1.1cqw;
+  border-radius: 11px;
   background: #fff;
   color: #111;
-  box-shadow: 0 0.3cqw 1cqw rgba(0, 0, 0, 0.08);
-  z-index: 2;
+  z-index: 3;
 }
 .gift-card-barcode {
   width: 88%;
-  height: 7.2cqw;
-  display: block;
+  height: 45%;
 }
 .gift-card-barcode svg {
   width: 100%;
@@ -98,28 +102,21 @@
   display: block;
 }
 .gift-card-code {
-  margin-top: 0.35cqw;
+  margin-top: 4px;
   font-family: 'Courier New', monospace;
-  font-size: 1.45cqw;
+  font-size: clamp(8px, 1.48vw, 15px);
   font-weight: 700;
-  letter-spacing: 0.24em;
+  letter-spacing: clamp(1px, 0.3vw, 3px);
   white-space: nowrap;
 }
 .gift-card-stripe {
   position: absolute;
   left: 0;
-  bottom: 3.26cqw;
+  bottom: 5.66%;
   width: 100%;
-  height: 7.42cqw;
+  height: 12.86%;
   background: #111;
-}
-.gift-card-value {
-  position: absolute;
-  right: 3.5cqw;
-  top: 3.8cqw;
-  color: #fff;
-  font-size: 3.2cqw;
-  font-weight: 900;
+  z-index: 2;
 }
 
 * { box-sizing: border-box; }

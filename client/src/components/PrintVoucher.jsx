@@ -77,7 +77,7 @@ function GiftCardPreview({ voucher, code: initialCode }) {
   return (
     <div className="gift-card-sheet">
       <div className="gift-card" data-code={code}>
-        <div className="gift-card-logo"><img src={shopwiseLogo} alt="Shopwise" /></div>
+        <div className="gift-card-logo"><span className="gift-card-logo-fallback">SHOPWISE</span><img src={shopwiseLogo} alt="Shopwise" /></div>
         <section className="gift-card-terms">
           <h2>TERMS &amp; CONDITIONS</h2>
           <p>{terms}</p>
