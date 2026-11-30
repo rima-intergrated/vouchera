@@ -61,6 +61,8 @@ async function buildGiftCardPdf(voucher, barcodeBuf) {
         characterSpacing: 0.7,
       });
 
+    doc.rect(0, 106.8, pw, 17.9).fill('#111111');
+
     doc.end();
   });
 }
