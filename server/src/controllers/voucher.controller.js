@@ -6,7 +6,7 @@ import Campaign from '../models/Campaign.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { audit, escapeRegExp, generateVoucherCode, round2 } from '../utils/helpers.js';
-import { assertBarcodeValue, isBarcodeVoucherType, nextBarcodeCode } from '../utils/voucherCode.js';
+import { assertBarcodeValue, isBarcodeVoucherType, nextBarcodeCode, nextBarcodeCodes } from '../utils/voucherCode.js';
 import { barcodeDataUrl } from '../utils/barcode.js';
 
 const TERMINAL = ['FULLY_REDEEMED', 'EXPIRED', 'CANCELLED'];
