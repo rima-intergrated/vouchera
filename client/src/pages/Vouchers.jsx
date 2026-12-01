@@ -18,8 +18,32 @@ export default function Vouchers() {
   const [to, setTo] = useState('');
   const [applied, setApplied] = useState({});
   const [page, setPage] = useState(1);
+  const [sortBy, setSortBy] = useState('createdAt');
+  const [sortOrder, setSortOrder] = useState('desc');
 
-  const { data, loading, error, retry } = useVouchers({ ...applied, page, limit: 20 });
+  const { data, loading, error, retry } = useVouchers({ ...applied, page, limit: 20, sortBy, sortOrder });
+
+  const sortByColumn = (column) => {
+    setPage(1);
+    if (sortBy === column) {
+      setSortOrder((order) => order === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortBy(column);
+      setSortOrder(column === 'createdAt' ? 'desc' : 'asc');
+    }
+  };
+
+  const sortableHeader = (label, column) => {
+    const active = sortBy === column;
+    const direction = active ? sortOrder : null;
+    return (
+      <th key={column} aria-sort={direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : 'none'}>
+        <button className="table-sort-button" type="button" onClick={() => sortByColumn(column)}>
+          {label}<span aria-hidden="true">{direction === 'asc' ? ' ▲' : direction === 'desc' ? ' ▼' : ''}</span>
+        </button>
+      </th>
+    );
+  };
 
   const apply = (e) => {
     e.preventDefault();
@@ -74,7 +98,15 @@ export default function Vouchers() {
             <>
               <table className="table">
                 <thead>
-                  <tr><th>Code</th><th>Value</th><th>Balance</th><th>Status</th><th>Expiry</th><th></th></tr>
+                  <tr>
+                    {sortableHeader('Code', 'code')}
+                    <th>Value</th>
+                    <th>Balance</th>
+                    <th>Status</th>
+                    {sortableHeader('Date & Time Created', 'createdAt')}
+                    {sortableHeader('Expiry Date', 'expiryDate')}
+                    <th></th>
+                  </tr>
                 </thead>
                 <tbody>
                   {data.items.map((v) => (
@@ -83,6 +115,7 @@ export default function Vouchers() {
                       <td>{formatMWK(v.originalValue)}</td>
                       <td>{formatMWK(v.remainingBalance)}</td>
                       <td><span className={`badge status-${v.status}`}>{v.status}</span></td>
+                      <td>{v.createdAt ? new Date(v.createdAt).toLocaleString('en-GB') : '—'}</td>
                       <td>{new Date(v.expiryDate).toLocaleDateString('en-GB')}</td>
                       <td><Link to={`/vouchers/${v._id}`}>View</Link></td>
                     </tr>

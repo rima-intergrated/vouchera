@@ -259,6 +259,9 @@ body {
 .table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .table th, .table td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #f0dede; }
 .table th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.table-sort-button { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
+.table-sort-button:hover { color: var(--accent); }
+.table-sort-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 
 .status-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .status-list li { display: flex; justify-content: space-between; align-items: center; }

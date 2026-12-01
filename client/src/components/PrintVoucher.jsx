@@ -72,7 +72,7 @@ function GiftCardPreview({ voucher, code: initialCode }) {
     barcode = '';
   }
 
-  const terms = 'This gift card is redeemable at any Shopwise store. This card is valid for three (3) months from the date of purchase. This card is redeemable once only, in a single transaction. Any unused balance will be forfeited upon redemption or expiry. Should the purchase value exceed the card value, the difference must be settled by the customer. This card cannot be exchanged for cash, refunded or reloaded. This card must be activated at the time of purchase to be valid. The safekeeping of this gift card is the sole responsibility of the cardholder. Shopwise shall not be held liable for any loss, theft, damage or unauthorised use resulting from the cardholder\'s negligence.';
+  const terms = 'This gift card is redeemable at any Shopwise store. This card is valid for three (3) months from the date of purchase. This card is redeemable once only, in a single transaction. The card is to be returned at the point of redemption. Any unused balance will be forfeited upon redemption or expiry. Should the purchase value exceed the card value, the difference must be settled by the customer. This card cannot be exchanged for cash, refunded or reloaded. This card must be activated at the time of purchase to be valid and returned to management after redemption. The safekeeping of this gift card is the sole responsibility of the cardholder. Shopwise shall not be held liable for any loss, theft, damage or unauthorised use resulting from the cardholder\'s negligence.';
 
   return (
     <div className="gift-card-sheet">

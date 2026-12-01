@@ -65,4 +65,6 @@ export const listVoucherValidators = [
   query('to').optional().isISO8601().withMessage('to must be a valid date'),
   query('page').optional().isInt({ min: 1 }).withMessage('Invalid page'),
   query('limit').optional().isInt({ min: 1, max: 100 }).withMessage('Invalid limit'),
+  query('sortBy').optional().isIn(['code', 'createdAt', 'expiryDate']).withMessage('Invalid voucher sort field'),
+  query('sortOrder').optional().isIn(['asc', 'desc']).withMessage('Sort order must be asc or desc'),
 ];

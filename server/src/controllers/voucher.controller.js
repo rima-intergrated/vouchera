@@ -67,10 +67,13 @@ export const listVouchers = asyncHandler(async (req, res) => {
   }
   const page = Math.max(1, parseInt(req.query.page ?? '1', 10) || 1);
   const limit = Math.min(100, Math.max(1, parseInt(req.query.limit ?? '20', 10) || 20));
+  const sortBy = ['code', 'createdAt', 'expiryDate'].includes(req.query.sortBy) ? req.query.sortBy : 'createdAt';
+  const sortDirection = req.query.sortOrder === 'asc' ? 1 : -1;
+  const sort = { [sortBy]: sortDirection, _id: sortDirection };
 
   const [total, items] = await Promise.all([
     Voucher.countDocuments(filter),
-    Voucher.find(filter).populate(POPULATE).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit),
+    Voucher.find(filter).populate(POPULATE).sort(sort).skip((page - 1) * limit).limit(limit),
   ]);
   res.json({
     items: items.map(serialize),
