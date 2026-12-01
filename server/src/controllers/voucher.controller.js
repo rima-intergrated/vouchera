@@ -135,6 +135,97 @@ export const createVoucher = asyncHandler(async (req, res) => {
   res.status(201).json({ voucher: serialize(voucher), qrCode: await qrFor(voucher.code), barcode: await barcodeDataUrl(voucher.code) });
 });
 
+const MAX_BATCH_SIZE = 50;
+
+export const createVoucherBatch = asyncHandler(async (req, res) => {
+  const {
+    type = 'FIXED_VALUE',
+    originalValue: inputValue,
+    quantity,
+    expiryDate,
+    customer = null,
+    campaign = null,
+    validStores = [],
+    restrictions = {},
+    status = 'ACTIVE',
+  } = req.body;
+
+  const count = Number(quantity);
+  if (!Number.isInteger(count) || count < 1 || count > MAX_BATCH_SIZE) {
+    throw ApiError.badRequest(`Quantity must be between 1 and ${MAX_BATCH_SIZE}`);
+  }
+
+  const originalValue = round2(inputValue);
+  if (!Number.isFinite(originalValue) || originalValue < 1) {
+    throw ApiError.badRequest('Voucher value must be at least 1');
+  }
+  if (new Date(expiryDate) <= new Date()) {
+    throw ApiError.badRequest('Expiry date must be in the future');
+  }
+
+  const barcode = isBarcodeVoucherType(type);
+  if (barcode) assertBarcodeValue(originalValue);
+  await assertRefs({ customer, campaign, validStores });
+
+  const issueDate = new Date();
+  const template = {
+    type,
+    originalValue,
+    remainingBalance: originalValue,
+    status,
+    issueDate,
+    expiryDate,
+    customer,
+    campaign,
+    validStores,
+    restrictions: { minPurchase: 0, notes: '', ...restrictions },
+    createdBy: req.user._id,
+    activatedBy: status === 'ACTIVE' ? req.user._id : null,
+  };
+
+  const created = [];
+  for (let attempt = 0; attempt < 5 && created.length < count; attempt += 1) {
+    const remaining = count - created.length;
+    const codes = barcode
+      ? await nextBarcodeCodes(originalValue, remaining)
+      : Array.from({ length: remaining }, () => generateVoucherCode());
+
+    try {
+      created.push(...await Voucher.insertMany(
+        codes.map((code) => ({ ...template, code })),
+        { ordered: false }
+      ));
+    } catch (err) {
+      const writeErrors = err?.writeErrors ?? [];
+      const onlyDuplicateErrors = err?.code === 11000 || (
+        writeErrors.length > 0 && writeErrors.every((writeError) => writeError.code === 11000 || writeError.err?.code === 11000)
+      );
+      if (!onlyDuplicateErrors) throw err;
+      const landed = await Voucher.find({ code: { $in: codes } });
+      const knownIds = new Set(created.map((voucher) => String(voucher._id)));
+      created.push(...landed.filter((voucher) => !knownIds.has(String(voucher._id))));
+    }
+  }
+
+  if (created.length !== count) {
+    throw ApiError.conflict('Could not create the full voucher batch — please retry');
+  }
+
+  await Voucher.populate(created, POPULATE);
+  for (const voucher of created) {
+    audit({
+      actor: req.user,
+      action: 'voucher.create',
+      entity: 'Voucher',
+      entityId: String(voucher._id),
+      metadata: { code: voucher.code, originalValue, batchSize: count },
+      req,
+    });
+  }
+
+  res.status(201).json({ vouchers: created.map(serialize), count: created.length });
+});
+
 export const getVoucher = asyncHandler(async (req, res) => {
   await refreshExpiredStatuses();
   const voucher = await Voucher.findById(req.params.id).populate(POPULATE);

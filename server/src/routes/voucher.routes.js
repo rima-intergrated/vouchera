@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   listVouchers,
   createVoucher,
+  createVoucherBatch,
   getVoucher,
   getVoucherQr,
   updateVoucher,
@@ -35,6 +36,14 @@ import { proofUpload } from '../middleware/upload.js';
 const router = Router();
 
 router.get('/', requireAuth, requirePermission('vouchers.read'), listVoucherValidators, validate, listVouchers);
+router.post(
+  '/batch',
+  requireAuth,
+  requirePermission('vouchers.create'),
+  [...createVoucherValidators, body('quantity').isIn([1, 5, 10, 20, 50]).withMessage('Quantity must be 1, 5, 10, 20 or 50')],
+  validate,
+  createVoucherBatch
+);
 router.post('/', requireAuth, requirePermission('vouchers.create'), createVoucherValidators, validate, createVoucher);
 // Scan-validation (read-only) and explicit redemption — order matters: these
 // literal paths must precede '/:id' routes.

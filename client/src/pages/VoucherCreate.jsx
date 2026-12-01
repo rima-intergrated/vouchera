@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import api from '../services/api.js';
 import { useLookup } from '../hooks/useVouchers.js';
 
@@ -10,7 +10,6 @@ function defaultExpiry(days = 365) {
 }
 
 export default function VoucherCreate() {
-  const navigate = useNavigate();
   const { stores, customers, campaigns, loading: lookupsLoading, error: lookupsError } = useLookup();
   const [form, setForm] = useState({
     type: 'FIXED_VALUE',
@@ -22,6 +21,8 @@ export default function VoucherCreate() {
     notes: '',
   });
   const [selectedValue, setSelectedValue] = useState('');
+  const [quantity, setQuantity] = useState('1');
+  const [createdVouchers, setCreatedVouchers] = useState([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const expiryTouched = useRef(false);
@@ -36,7 +37,10 @@ export default function VoucherCreate() {
     }).catch(() => {});
   }, []);
 
-  const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
+  const set = (key, value) => {
+    setCreatedVouchers([]);
+    setForm((f) => ({ ...f, [key]: value }));
+  };
 
   const toggleStore = (id) =>
     setForm((f) => ({
@@ -47,6 +51,7 @@ export default function VoucherCreate() {
     }));
 
   const onValueSelect = (value) => {
+    setCreatedVouchers([]);
     setSelectedValue(value);
     set('originalValue', value);
   };
@@ -55,17 +60,19 @@ export default function VoucherCreate() {
     e.preventDefault();
     setSaving(true);
     setError('');
+    setCreatedVouchers([]);
     try {
-      const { data } = await api.post('/vouchers', {
+      const { data } = await api.post('/vouchers/batch', {
         type: form.type,
         originalValue: Number(form.originalValue),
+        quantity: Number(quantity),
         customer: form.customer || null,
         campaign: form.campaign || null,
         validStores: form.validStores,
         expiryDate: form.expiryDate,
         restrictions: { notes: form.notes },
       });
-      navigate(`/vouchers/${data.voucher._id}`);
+      setCreatedVouchers(data.vouchers ?? []);
     } catch (err) {
       const details = err.response?.data?.details?.map((d) => d.message).join('; ');
       setError(details || err.response?.data?.error || 'Failed to create voucher');
@@ -126,6 +133,13 @@ export default function VoucherCreate() {
         </div>
 
         <div className="field">
+          <label htmlFor="quantity">Number of vouchers</label>
+          <select id="quantity" className="select" value={quantity} onChange={(e) => { setCreatedVouchers([]); setQuantity(e.target.value); }}>
+            {[1, 5, 10, 20, 50].map((count) => <option key={count} value={count}>{count}</option>)}
+          </select>
+        </div>
+
+        <div className="field">
           <label htmlFor="customer">Customer (optional)</label>
           <select id="customer" className="select" value={form.customer} onChange={(e) => set('customer', e.target.value)}>
             <option value="">— None —</option>
@@ -171,8 +185,18 @@ export default function VoucherCreate() {
         </div>
 
         {error && <p className="error">{error}</p>}
+        {createdVouchers.length > 0 && (
+          <div className="success-state" role="status" aria-live="polite">
+            <p className="success">Created {createdVouchers.length} vouchers.</p>
+            <ul>
+              {createdVouchers.map((voucher) => (
+                <li key={voucher.id}><Link to={`/vouchers/${voucher.id}`}>{voucher.code}</Link></li>
+              ))}
+            </ul>
+          </div>
+        )}
         <button className="btn" type="submit" disabled={saving} style={{ width: '100%' }}>
-          {saving ? 'Creating…' : 'Create Voucher'}
+          {saving ? 'Creating…' : Number(quantity) === 1 ? 'Create Voucher' : `Create ${quantity} Vouchers`}
         </button>
       </form>
     </div>
