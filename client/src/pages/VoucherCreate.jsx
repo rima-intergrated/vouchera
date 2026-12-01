@@ -98,6 +98,17 @@ export default function VoucherCreate() {
         </div>
 
         <div className="field">
+          <label htmlFor="quantity">Number of vouchers to create</label>
+          <select id="quantity" className="select" value={quantity} onChange={(e) => { setCreatedVouchers([]); setQuantity(e.target.value); }}>
+            <option value="1">1 voucher</option>
+            <option value="5">5 vouchers</option>
+            <option value="10">10 vouchers</option>
+            <option value="20">20 vouchers</option>
+            <option value="50">50 vouchers</option>
+          </select>
+        </div>
+
+        <div className="field">
           <label htmlFor="predefValue">Predefined Value</label>
           <select
             id="predefValue"
@@ -130,13 +141,6 @@ export default function VoucherCreate() {
           {form.type === 'FIXED_VALUE' && form.originalValue && Number(form.originalValue) % 1000 !== 0 && (
             <p className="muted small">Fixed-value vouchers get barcode codes — the value must be a multiple of 1,000 (e.g. 100000, 200000).</p>
           )}
-        </div>
-
-        <div className="field">
-          <label htmlFor="quantity">Number of vouchers</label>
-          <select id="quantity" className="select" value={quantity} onChange={(e) => { setCreatedVouchers([]); setQuantity(e.target.value); }}>
-            {[1, 5, 10, 20, 50].map((count) => <option key={count} value={count}>{count}</option>)}
-          </select>
         </div>
 
         <div className="field">
