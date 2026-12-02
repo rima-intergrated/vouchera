@@ -100,14 +100,17 @@ export default function Vouchers() {
     <div className="container wide">
       <div className="page-head">
         <h1>Vouchers</h1>
-        <div className="actions">
-          <button className="btn secondary" type="button" onClick={downloadPdfsZip} disabled={downloadingZip}>
-            {downloadingZip ? 'Preparing ZIP…' : 'Download PDFs ZIP'}
-          </button>
-          {canCreate && <Link className="btn" to="/vouchers/new">Create Voucher</Link>}
-        </div>
+        {canCreate && <Link className="btn" to="/vouchers/new">Create Voucher</Link>}
       </div>
-      <p className="muted small">Downloads all vouchers matching the applied filters, up to 200 PDFs.</p>
+      <div className="voucher-export-row">
+        <div>
+          <strong>Bulk voucher download</strong>
+          <p className="muted small">Download PDFs for all vouchers matching the applied filters, up to 200 cards.</p>
+        </div>
+        <button className="btn secondary" type="button" onClick={downloadPdfsZip} disabled={downloadingZip}>
+          {downloadingZip ? 'Preparing ZIP…' : 'Download PDFs ZIP'}
+        </button>
+      </div>
       {zipError && <p className="error" role="alert">Could not download voucher PDFs: {zipError}</p>}
 
       <form className="card filters-bar" onSubmit={apply}>

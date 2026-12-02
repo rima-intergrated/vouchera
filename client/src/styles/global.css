@@ -252,6 +252,8 @@ body {
 .container.wide { max-width: 1400px; }
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
 .page-head h1 { margin: 0; }
+.voucher-export-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 14px 0; margin-bottom: 14px; border-bottom: 1px solid #eadede; }
+.voucher-export-row p { margin: 4px 0 0; }
 .filters { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
 .filters label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
 .filters .input { width: auto; padding: 8px 10px; font-size: 14px; }
