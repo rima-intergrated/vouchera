@@ -37,8 +37,8 @@ async function buildGiftCardPdf(voucher, barcodeBuf) {
       .text('TERMS & CONDITIONS', 8.5, 29.0);
 
     const terms = 'This gift card is redeemable at any Shopwise store. This card is valid for three (3) months from the date of purchase. This card is redeemable once only, in a single transaction. The card is to be returned at the point of redemption. Any unused balance will be forfeited upon redemption or expiry. Should the purchase value exceed the card value, the difference must be settled by the customer. This card cannot be exchanged for cash, refunded or reloaded. This card must be activated at the time of purchase to be valid and returned to management after redemption. The safekeeping of this gift card is the sole responsibility of the cardholder. Shopwise shall not be held liable for any loss, theft, damage or unauthorised use resulting from the cardholder\'s negligence.';
-    doc.fillColor('#FFFFFF').font('Helvetica').fontSize(3.6)
-      .text(terms, 8.5, 34.2, { width: 94, height: 64, lineBreak: true, align: 'justify' });
+    doc.fillColor('#FFFFFF').font('Helvetica').fontSize(3.9)
+      .text(terms, 8.5, 34.2, { width: 94, height: 70, lineBreak: true, align: 'justify' });
 
     const panelX = 108;
     const panelY = 31.8;
@@ -61,8 +61,11 @@ async function buildGiftCardPdf(voucher, barcodeBuf) {
         characterSpacing: 0.7,
       });
 
-    doc.fillColor('#111111').font('Courier-Bold').fontSize(5.2)
-      .text(voucher.code, 0, 98, {
+    doc.font('Courier-Bold').fontSize(5.2);
+    const stripeBottom = 106.8 + 17.9;
+    const duplicateCodeY = stripeBottom + (ph - stripeBottom - doc.currentLineHeight()) / 2;
+    doc.fillColor('#111111')
+      .text(voucher.code, 0, duplicateCodeY, {
         width: pw,
         align: 'center',
         lineBreak: false,
