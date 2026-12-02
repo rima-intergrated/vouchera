@@ -53,18 +53,30 @@ export const downloadVoucherPdfZip = asyncHandler(async (req, res) => {
     throw ApiError.badRequest(`The selected range matches more than ${MAX_VOUCHER_PDF_EXPORT} vouchers. Narrow the date range or filters and try again.`);
   }
 
-  // Render before sending headers so PDF-generation errors can return a useful API response.
-  const entries = [];
-  for (const voucher of vouchers) {
-    entries.push({ name: `shopwise-voucher-${voucher.code}.pdf`, pdf: await buildVoucherPdf(voucher) });
-  }
-
   res.setHeader('Content-Type', 'application/zip');
   res.setHeader('Content-Disposition', 'attachment; filename="shopwise-vouchers.zip"');
   const archive = new ZipArchive({ zlib: { level: 1 } });
   archive.on('error', (err) => res.destroy(err));
   archive.pipe(res);
-  for (const entry of entries) archive.append(entry.pdf, { name: entry.name });
+
+  const CONCURRENT = 5;
+  let currentIndex = 0;
+  const total = vouchers.length;
+
+  async function worker() {
+    while (currentIndex < total) {
+      const i = currentIndex++;
+      try {
+        const voucher = vouchers[i];
+        const pdf = await buildVoucherPdf(voucher);
+        archive.append(pdf, { name: `shopwise-voucher-${voucher.code}.pdf` });
+      } catch (err) {
+        console.error(`Failed to generate PDF for voucher index ${i}`, err);
+      }
+    }
+  }
+
+  await Promise.all(Array.from({ length: CONCURRENT }, () => worker()));
   await archive.finalize();
 
   audit({
