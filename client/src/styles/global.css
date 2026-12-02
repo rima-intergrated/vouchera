@@ -58,7 +58,7 @@
 }
 .gift-card-terms p {
   margin: 0;
-  font-size: clamp(8px, 1.48vw, 15px);
+  font-size: clamp(9px, 1.68vw, 17px);
   line-height: 1.32;
   text-align: justify;
 }
@@ -79,8 +79,8 @@
   z-index: 3;
 }
 .gift-card-barcode {
-  width: 88%;
-  height: 45%;
+  width: 94%;
+  height: 58%;
 }
 .gift-card-barcode svg {
   width: 100%;
@@ -94,6 +94,20 @@
   font-weight: 700;
   letter-spacing: clamp(1px, 0.3vw, 3px);
   white-space: nowrap;
+}
+.gift-card-code-bottom {
+  position: absolute;
+  top: 72%;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  color: #fff;
+  font-family: 'Courier New', monospace;
+  font-size: clamp(10px, 1.65vw, 17px);
+  font-weight: 700;
+  letter-spacing: clamp(1px, 0.3vw, 3px);
+  white-space: nowrap;
+  z-index: 3;
 }
 .gift-card-stripe {
   position: absolute;

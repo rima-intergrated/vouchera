@@ -86,6 +86,7 @@ function GiftCardPreview({ voucher, code: initialCode }) {
           {barcode && <div className="gift-card-barcode" dangerouslySetInnerHTML={{ __html: barcode }} />}
           <div className="gift-card-code">{code}</div>
         </section>
+        <div className="gift-card-code-bottom">{code}</div>
         <div className="gift-card-stripe" />
       </div>
     </div>

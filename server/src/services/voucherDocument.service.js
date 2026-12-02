@@ -37,7 +37,7 @@ async function buildGiftCardPdf(voucher, barcodeBuf) {
       .text('TERMS & CONDITIONS', 8.5, 29.0);
 
     const terms = 'This gift card is redeemable at any Shopwise store. This card is valid for three (3) months from the date of purchase. This card is redeemable once only, in a single transaction. The card is to be returned at the point of redemption. Any unused balance will be forfeited upon redemption or expiry. Should the purchase value exceed the card value, the difference must be settled by the customer. This card cannot be exchanged for cash, refunded or reloaded. This card must be activated at the time of purchase to be valid and returned to management after redemption. The safekeeping of this gift card is the sole responsibility of the cardholder. Shopwise shall not be held liable for any loss, theft, damage or unauthorised use resulting from the cardholder\'s negligence.';
-    doc.fillColor('#FFFFFF').font('Helvetica').fontSize(3.15)
+    doc.fillColor('#FFFFFF').font('Helvetica').fontSize(3.6)
       .text(terms, 8.5, 34.2, { width: 94, height: 64, lineBreak: true, align: 'justify' });
 
     const panelX = 108;
@@ -47,18 +47,26 @@ async function buildGiftCardPdf(voucher, barcodeBuf) {
     doc.roundedRect(panelX, panelY, panelW, panelH, 2.5).fillAndStroke('#FFFFFF', '#D7D7D7');
 
     const bc = pngSize(barcodeBuf);
-    const barcodeW = 108;
-    const barcodeH = Math.min(22, barcodeW * (bc.h / bc.w));
+    const barcodeW = 115.5;
+    const barcodeH = Math.min(20, barcodeW * (bc.h / bc.w));
     doc.image(barcodeBuf, panelX + (panelW - barcodeW) / 2, panelY + 5.2, {
       width: barcodeW,
       height: barcodeH,
     });
-    doc.fillColor('#111111').font('Courier-Bold').fontSize(4.2)
+    doc.fillColor('#111111').font('Courier-Bold').fontSize(4.5)
       .text(voucher.code, panelX, panelY + 5.2 + barcodeH + 4, {
         width: panelW,
         align: 'center',
         lineBreak: false,
         characterSpacing: 0.7,
+      });
+
+    doc.fillColor('#FFFFFF').font('Courier-Bold').fontSize(5.2)
+      .text(voucher.code, 0, 98, {
+        width: pw,
+        align: 'center',
+        lineBreak: false,
+        characterSpacing: 0.9,
       });
 
     doc.rect(0, 106.8, pw, 17.9).fill('#111111');
