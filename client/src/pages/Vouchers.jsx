@@ -216,14 +216,14 @@ export default function Vouchers() {
                       <td>{new Date(v.expiryDate).toLocaleDateString('en-GB')}</td>
                       <td>
                         <Link to={`/vouchers/${v._id}`}>View</Link>
+                        <br />
                         <button
                           className="btn secondary"
                           onClick={() => downloadPdf(v._id)}
                           disabled={downloadingPdf.get(v._id) || false}
                         >
-                          {downloadingPdf ? 'Preparing…' : 'Download PDF'}
+                          {downloadingPdf.get(v._id) ? 'Preparing…' : 'Download PDF'}
                         </button>
-                        <br />
                       </td>
                     </tr>
                   ))}
