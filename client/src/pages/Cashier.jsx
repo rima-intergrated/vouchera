@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api.js';
 import { formatMWK } from '../utils/format.js';
@@ -7,6 +7,7 @@ import { formatMWK } from '../utils/format.js';
 // denied cameras, unsupported browsers, or damaged QR codes) + own history.
 export default function Cashier() {
   const navigate = useNavigate();
+  const scannerInputRef = useRef(null);
   const [code, setCode] = useState('');
   const [shift, setShift] = useState(null);
   const [shiftLoading, setShiftLoading] = useState(true);
@@ -101,24 +102,29 @@ export default function Cashier() {
         )}
       </div>
       <div style={{ height: 12 }} />
-      <Link className="btn scan-btn" to="/cashier/scan">SCAN VOUCHER</Link>
+      <button className="btn scan-btn" type="button" onClick={() => scannerInputRef.current?.focus()}>
+        SCAN WITH CONNECTED SCANNER
+      </button>
       <form className="card" onSubmit={lookup} style={{ marginTop: 16 }}>
         <div className="field">
-          <label htmlFor="manual-code">Or enter voucher code manually</label>
+          <label htmlFor="manual-code">Scan barcode or enter voucher code</label>
           <input
             id="manual-code"
-            className="input"
-            placeholder="SW-XXXX-XXXX"
+            ref={scannerInputRef}
+            className="input cashier-input"
+            placeholder="Scanner input is ready — scan barcode"
             autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            autoFocus
+            onFocus={(e) => e.currentTarget.select()}
             value={code}
             onChange={(e) => setCode(e.target.value)}
           />
         </div>
         <button className="btn secondary" type="submit" style={{ width: '100%' }}>Look up voucher</button>
       </form>
-      <p style={{ textAlign: 'center' }}>
-        <Link to="/cashier/history">My redemption history</Link>
-      </p>
+      <p className="muted small" style={{ textAlign: 'center' }}>Camera unavailable? <Link to="/cashier/scan">Use camera scanner</Link></p>
     </div>
   );
 }
