@@ -25,6 +25,7 @@ export default function Vouchers() {
   const [sortOrder, setSortOrder] = useState('desc');
   const [downloadingZip, setDownloadingZip] = useState(false);
   const [zipError, setZipError] = useState('');
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
 
   const { data, loading, error, retry } = useVouchers({ ...applied, page, limit: 20, sortBy, sortOrder });
 
@@ -81,7 +82,7 @@ export default function Vouchers() {
       link.click();
       link.remove();
       window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
-    } catch (err) {
+  } catch (err) {
       let message = err.response?.statusText || err.message || 'ZIP download failed.';
       const responseBody = err.response?.data;
       if (responseBody instanceof Blob) {
@@ -98,6 +99,41 @@ export default function Vouchers() {
       setZipError(message);
     } finally {
       setDownloadingZip(false);
+    }
+  };
+
+  const downloadPdf = async (voucherId) => {
+    setDownloadingPdf(true);
+    try {
+      const { data } = await api.get(`/vouchers/${voucherId}/pdf`, {
+        responseType: 'blob',
+        timeout: 60000,
+      });
+      const url = window.URL.createObjectURL(new Blob([data], { type: 'application/pdf' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `shopwise-voucher-${voucherId}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      let message = err.response?.statusText || err.message || 'PDF download failed.';
+      const responseBody = err.response?.data;
+      if (responseBody instanceof Blob) {
+        try {
+          const text = await responseBody.text();
+          const parsed = text ? JSON.parse(text) : null;
+          message = parsed?.error || parsed?.message || message;
+        } catch {
+          // Keep the HTTP/network message if the response isn't JSON.
+        }
+      } else {
+        message = responseBody?.error || responseBody?.message || message;
+      }
+      // optional: show error feedback
+    } finally {
+      setDownloadingPdf(false);
     }
   };
 
@@ -174,7 +210,17 @@ export default function Vouchers() {
                       <td><span className={`badge status-${v.status}`}>{v.status}</span></td>
                       <td>{v.createdAt ? new Date(v.createdAt).toLocaleString('en-GB') : '—'}</td>
                       <td>{new Date(v.expiryDate).toLocaleDateString('en-GB')}</td>
-                      <td><Link to={`/vouchers/${v._id}`}>View</Link></td>
+                      <td>
+                        <Link to={`/vouchers/${v._id}`}>View</Link>
+                        <button
+                          className="btn secondary"
+                          onClick={() => downloadPdf(v._id)}
+                          disabled={downloadingPdf}
+                        >
+                          {downloadingPdf ? 'Preparing…' : 'Download PDF'}
+                        </button>
+                        <br />
+                      </td>
                     </tr>
                   ))}
                 </tbody>
