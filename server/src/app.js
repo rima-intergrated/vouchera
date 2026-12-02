@@ -41,10 +41,11 @@ if (env.nodeEnv === 'production') {
   });
 }
 
-// CORS — restrict to configured frontend origin
+// CORS — restrict to configured frontend origin(s)
+const corsOrigin = env.corsOrigin.split(',').map((origin) => origin.trim());
 app.use(
   cors({
-    origin: env.corsOrigin,
+    origin: corsOrigin,
     credentials: true,
   })
 );
