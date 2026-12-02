@@ -65,8 +65,11 @@ export default function Vouchers() {
     setDownloadingZip(true);
     setZipError('');
     try {
+      const params = Object.fromEntries(
+        Object.entries(applied).filter(([, value]) => value !== '' && value !== null && value !== undefined)
+      );
       const { data } = await api.get('/vouchers/export-pdfs.zip', {
-        params: applied,
+        params,
         responseType: 'blob',
         timeout: 180000,
       });
