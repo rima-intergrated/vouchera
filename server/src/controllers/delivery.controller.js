@@ -59,24 +59,20 @@ export const downloadVoucherPdfZip = asyncHandler(async (req, res) => {
   archive.on('error', (err) => res.destroy(err));
   archive.pipe(res);
 
-  const CONCURRENT = 5;
-  let currentIndex = 0;
-  const total = vouchers.length;
-
-  async function worker() {
-    while (currentIndex < total) {
-      const i = currentIndex++;
+  const batchSize = 10;
+  for (let i = 0; i < vouchers.length; i += batchSize) {
+    const batch = vouchers.slice(i, i + batchSize);
+    for (const voucher of batch) {
       try {
-        const voucher = vouchers[i];
         const pdf = await buildVoucherPdf(voucher);
         archive.append(pdf, { name: `shopwise-voucher-${voucher.code}.pdf` });
       } catch (err) {
-        console.error(`Failed to generate PDF for voucher index ${i}`, err);
+        console.error(`Failed to generate PDF for voucher ${voucher.code}`, err);
       }
     }
+    // Small delay to avoid overwhelming the event loop
+    await new Promise((r) => setTimeout(r, 50));
   }
-
-  await Promise.all(Array.from({ length: CONCURRENT }, () => worker()));
   await archive.finalize();
 
   audit({
