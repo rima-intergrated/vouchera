@@ -57,6 +57,13 @@ export const listVouchers = asyncHandler(async (req, res) => {
   await refreshExpiredStatuses();
   const filter = {};
   if (req.query.q) filter.code = { $regex: `^${escapeRegExp(req.query.q.trim().toUpperCase())}`, $options: 'i' };
+  if (req.query.codeFrom || req.query.codeTo) {
+    filter.code = {
+      ...(filter.code || {}),
+      ...(req.query.codeFrom ? { $gte: String(req.query.codeFrom).trim().toUpperCase() } : {}),
+      ...(req.query.codeTo ? { $lte: String(req.query.codeTo).trim().toUpperCase() } : {}),
+    };
+  }
   if (req.query.status) filter.status = req.query.status;
   if (req.query.store) filter.validStores = req.query.store;
   if (req.query.campaign) filter.campaign = req.query.campaign;
@@ -138,7 +145,7 @@ export const createVoucher = asyncHandler(async (req, res) => {
   res.status(201).json({ voucher: serialize(voucher), qrCode: await qrFor(voucher.code), barcode: await barcodeDataUrl(voucher.code) });
 });
 
-const MAX_BATCH_SIZE = 50;
+const MAX_BATCH_SIZE = 200;
 
 export const createVoucherBatch = asyncHandler(async (req, res) => {
   const {

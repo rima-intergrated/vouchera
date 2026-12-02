@@ -63,6 +63,16 @@ export const listVoucherValidators = [
   query('campaign').optional().isMongoId().withMessage('Invalid campaign id'),
   query('from').optional().isISO8601().withMessage('from must be a valid date'),
   query('to').optional().isISO8601().withMessage('to must be a valid date'),
+  query('codeFrom').optional().trim().isLength({ min: 1, max: 40 }).matches(/^[a-zA-Z0-9-]+$/).withMessage('Invalid starting voucher code'),
+  query('codeTo').optional().trim().isLength({ min: 1, max: 40 }).matches(/^[a-zA-Z0-9-]+$/).withMessage('Invalid ending voucher code'),
+  query('codeTo').custom((codeTo, { req }) => {
+    const codeFrom = String(req.query.codeFrom || '').trim().toUpperCase();
+    const upperCodeTo = String(codeTo || '').trim().toUpperCase();
+    if (codeFrom && upperCodeTo && codeFrom > upperCodeTo) {
+      throw new Error('Starting voucher code must not come after ending voucher code');
+    }
+    return true;
+  }),
   query('page').optional().isInt({ min: 1 }).withMessage('Invalid page'),
   query('limit').optional().isInt({ min: 1, max: 100 }).withMessage('Invalid limit'),
   query('sortBy').optional().isIn(['code', 'createdAt', 'expiryDate']).withMessage('Invalid voucher sort field'),

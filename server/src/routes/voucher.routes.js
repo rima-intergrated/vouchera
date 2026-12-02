@@ -41,7 +41,7 @@ router.post(
   '/batch',
   requireAuth,
   requirePermission('vouchers.create'),
-  [...createVoucherValidators, body('quantity').isIn([1, 5, 10, 20, 50]).withMessage('Quantity must be 1, 5, 10, 20 or 50')],
+  [...createVoucherValidators, body('quantity').isIn([1, 5, 10, 20, 50, 100, 200]).withMessage('Quantity must be 1, 5, 10, 20, 50, 100 or 200')],
   validate,
   createVoucherBatch
 );

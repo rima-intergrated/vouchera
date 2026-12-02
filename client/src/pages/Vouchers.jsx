@@ -12,6 +12,8 @@ export default function Vouchers() {
   const canCreate = user?.role === 'ADMIN' || user?.role === 'MANAGER';
   const { campaigns, stores } = useLookup();
   const [q, setQ] = useState('');
+  const [codeFrom, setCodeFrom] = useState('');
+  const [codeTo, setCodeTo] = useState('');
   const [status, setStatus] = useState('');
   const [store, setStore] = useState('');
   const [campaign, setCampaign] = useState('');
@@ -51,10 +53,10 @@ export default function Vouchers() {
   const apply = (e) => {
     e.preventDefault();
     setPage(1);
-    setApplied({ q, status, store, campaign, from, to });
+    setApplied({ q, codeFrom, codeTo, status, store, campaign, from, to });
   };
   const clear = () => {
-    setQ(''); setStatus(''); setStore(''); setCampaign(''); setFrom(''); setTo('');
+    setQ(''); setCodeFrom(''); setCodeTo(''); setStatus(''); setStore(''); setCampaign(''); setFrom(''); setTo('');
     setPage(1);
     setApplied({});
   };
@@ -115,6 +117,8 @@ export default function Vouchers() {
 
       <form className="card filters-bar" onSubmit={apply}>
         <input className="input" placeholder="Search code…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="input" placeholder="Code from" aria-label="Starting voucher code" value={codeFrom} onChange={(e) => setCodeFrom(e.target.value.toUpperCase())} />
+        <input className="input" placeholder="Code to" aria-label="Ending voucher code" value={codeTo} onChange={(e) => setCodeTo(e.target.value.toUpperCase())} />
         <select className="select" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">All statuses</option>
           {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}

@@ -105,6 +105,8 @@ export default function VoucherCreate() {
             <option value="10">10 vouchers</option>
             <option value="20">20 vouchers</option>
             <option value="50">50 vouchers</option>
+            <option value="100">100 vouchers</option>
+            <option value="200">200 vouchers</option>
           </select>
         </div>
 

@@ -32,6 +32,13 @@ export const downloadVoucherPdfZip = asyncHandler(async (req, res) => {
   if (req.query.q) {
     filter.code = { $regex: `^${escapeRegExp(String(req.query.q).trim().toUpperCase())}`, $options: 'i' };
   }
+  if (req.query.codeFrom || req.query.codeTo) {
+    filter.code = {
+      ...(filter.code || {}),
+      ...(req.query.codeFrom ? { $gte: String(req.query.codeFrom).trim().toUpperCase() } : {}),
+      ...(req.query.codeTo ? { $lte: String(req.query.codeTo).trim().toUpperCase() } : {}),
+    };
+  }
   if (req.query.status) filter.status = req.query.status;
   if (req.query.store) filter.validStores = req.query.store;
   if (req.query.campaign) filter.campaign = req.query.campaign;
