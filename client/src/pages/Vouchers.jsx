@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useVouchers, useLookup } from '../hooks/useVouchers.js';
 import { formatMWK } from '../utils/format.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import api from '../services/api.js';
 
 const STATUSES = ['ACTIVE', 'PARTIALLY_REDEEMED', 'FULLY_REDEEMED', 'EXPIRED', 'CANCELLED', 'SUSPENDED', 'DRAFT'];
 
@@ -20,6 +21,8 @@ export default function Vouchers() {
   const [page, setPage] = useState(1);
   const [sortBy, setSortBy] = useState('createdAt');
   const [sortOrder, setSortOrder] = useState('desc');
+  const [downloadingZip, setDownloadingZip] = useState(false);
+  const [zipError, setZipError] = useState('');
 
   const { data, loading, error, retry } = useVouchers({ ...applied, page, limit: 20, sortBy, sortOrder });
 
@@ -56,12 +59,56 @@ export default function Vouchers() {
     setApplied({});
   };
 
+  const downloadPdfsZip = async () => {
+    setDownloadingZip(true);
+    setZipError('');
+    try {
+      const { data } = await api.get('/vouchers/export-pdfs.zip', {
+        params: applied,
+        responseType: 'blob',
+        timeout: 180000,
+      });
+      const url = window.URL.createObjectURL(new Blob([data], { type: 'application/zip' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'shopwise-vouchers.zip';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      let message = err.response?.statusText || err.message || 'ZIP download failed.';
+      const responseBody = err.response?.data;
+      if (responseBody instanceof Blob) {
+        try {
+          const text = await responseBody.text();
+          const parsed = text ? JSON.parse(text) : null;
+          message = parsed?.error || parsed?.message || message;
+        } catch {
+          // Keep the HTTP/network message if the response isn't JSON.
+        }
+      } else {
+        message = responseBody?.error || responseBody?.message || message;
+      }
+      setZipError(message);
+    } finally {
+      setDownloadingZip(false);
+    }
+  };
+
   return (
     <div className="container wide">
       <div className="page-head">
         <h1>Vouchers</h1>
-        {canCreate && <Link className="btn" to="/vouchers/new">Create Voucher</Link>}
+        <div className="actions">
+          <button className="btn secondary" type="button" onClick={downloadPdfsZip} disabled={downloadingZip}>
+            {downloadingZip ? 'Preparing ZIP…' : 'Download PDFs ZIP'}
+          </button>
+          {canCreate && <Link className="btn" to="/vouchers/new">Create Voucher</Link>}
+        </div>
       </div>
+      <p className="muted small">Downloads all vouchers matching the applied filters, up to 200 PDFs.</p>
+      {zipError && <p className="error" role="alert">Could not download voucher PDFs: {zipError}</p>}
 
       <form className="card filters-bar" onSubmit={apply}>
         <input className="input" placeholder="Search code…" value={q} onChange={(e) => setQ(e.target.value)} />

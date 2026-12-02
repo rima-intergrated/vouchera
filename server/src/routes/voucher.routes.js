@@ -27,6 +27,7 @@ import { reloadCard } from '../controllers/wallet.controller.js';
 import {
   listNotifyChannels,
   downloadVoucherPdf,
+  downloadVoucherPdfZip,
   notifyVoucher,
   voucherDeliveries,
 } from '../controllers/delivery.controller.js';
@@ -51,6 +52,7 @@ router.post('/validate', sensitiveLimiter, requireAuth, requirePermission('vouch
 router.post('/redeem', sensitiveLimiter, requireAuth, requirePermission('vouchers.redeem'), redeemVoucherValidators, validate, redeemVoucher);
 // Delivery: literal paths before '/:id'
 router.get('/notify-channels', requireAuth, requirePermission('vouchers.read'), listNotifyChannels);
+router.get('/export-pdfs.zip', sensitiveLimiter, requireAuth, requirePermission('vouchers.read'), listVoucherValidators, validate, downloadVoucherPdfZip);
 router.get('/:id', requireAuth, requirePermission('vouchers.read'), voucherIdParam, validate, getVoucher);
 router.get('/:id/qr', requireAuth, requirePermission('vouchers.read'), voucherIdParam, validate, getVoucherQr);
 router.patch('/:id', requireAuth, requirePermission('vouchers.create'), updateVoucherValidators, validate, updateVoucher);
