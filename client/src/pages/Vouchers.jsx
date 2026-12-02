@@ -25,7 +25,7 @@ export default function Vouchers() {
   const [sortOrder, setSortOrder] = useState('desc');
   const [downloadingZip, setDownloadingZip] = useState(false);
   const [zipError, setZipError] = useState('');
-  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(new Map());
 
   const { data, loading, error, retry } = useVouchers({ ...applied, page, limit: 20, sortBy, sortOrder });
 
@@ -103,7 +103,7 @@ export default function Vouchers() {
   };
 
   const downloadPdf = async (voucherId) => {
-    setDownloadingPdf(true);
+    setDownloadingPdf((prev) => new Map(prev).set(voucherId, true));
     try {
       const { data } = await api.get(`/vouchers/${voucherId}/pdf`, {
         responseType: 'blob',
@@ -133,7 +133,11 @@ export default function Vouchers() {
       }
       // optional: show error feedback
     } finally {
-      setDownloadingPdf(false);
+      setDownloadingPdf((prev) => {
+        const next = new Map(prev);
+        next.delete(voucherId);
+        return next;
+      });
     }
   };
 
@@ -215,7 +219,7 @@ export default function Vouchers() {
                         <button
                           className="btn secondary"
                           onClick={() => downloadPdf(v._id)}
-                          disabled={downloadingPdf}
+                          disabled={downloadingPdf.get(v._id) || false}
                         >
                           {downloadingPdf ? 'Preparing…' : 'Download PDF'}
                         </button>
