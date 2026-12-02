@@ -61,7 +61,7 @@ async function buildGiftCardPdf(voucher, barcodeBuf) {
         characterSpacing: 0.7,
       });
 
-    doc.fillColor('#FFFFFF').font('Courier-Bold').fontSize(5.2)
+    doc.fillColor('#111111').font('Courier-Bold').fontSize(5.2)
       .text(voucher.code, 0, 98, {
         width: pw,
         align: 'center',
