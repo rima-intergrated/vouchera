@@ -1,4 +1,5 @@
 import { body, param, query } from 'express-validator';
+import { isVoucherCodeRangeValid } from '../utils/voucherCodeRange.js';
 
 export const voucherIdParam = [param('id').isMongoId().withMessage('Invalid voucher id')];
 
@@ -66,10 +67,10 @@ export const listVoucherValidators = [
   query('codeFrom').optional().trim().isLength({ min: 1, max: 40 }).matches(/^[a-zA-Z0-9-]+$/).withMessage('Invalid starting voucher code'),
   query('codeTo').optional().trim().isLength({ min: 1, max: 40 }).matches(/^[a-zA-Z0-9-]+$/).withMessage('Invalid ending voucher code'),
   query('codeTo').custom((codeTo, { req }) => {
-    const codeFrom = String(req.query.codeFrom || '').trim().toUpperCase();
-    const upperCodeTo = String(codeTo || '').trim().toUpperCase();
-    if (codeFrom && upperCodeTo && codeFrom > upperCodeTo) {
-      throw new Error('Starting voucher code must not come after ending voucher code');
+    const codeFrom = String(req.query.codeFrom || '').trim();
+    const upperCodeTo = String(codeTo || '').trim();
+    if (!isVoucherCodeRangeValid(codeFrom, upperCodeTo)) {
+      throw new Error('Voucher code range must use the same code prefix, with the starting code not after the ending code');
     }
     return true;
   }),

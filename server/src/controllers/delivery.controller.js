@@ -6,6 +6,7 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { audit, escapeRegExp } from '../utils/helpers.js';
 import { buildVoucherPdf } from '../services/voucherDocument.service.js';
 import { dispatchNotification, availableChannels } from '../services/notification.service.js';
+import { applyVoucherCodeRange } from '../utils/voucherCodeRange.js';
 
 // GET /api/vouchers/notify-channels — which delivery channels exist and
 // whether a provider is configured (literal path; mounted before '/:id').
@@ -32,13 +33,7 @@ export const downloadVoucherPdfZip = asyncHandler(async (req, res) => {
   if (req.query.q) {
     filter.code = { $regex: `^${escapeRegExp(String(req.query.q).trim().toUpperCase())}`, $options: 'i' };
   }
-  if (req.query.codeFrom || req.query.codeTo) {
-    filter.code = {
-      ...(filter.code || {}),
-      ...(req.query.codeFrom ? { $gte: String(req.query.codeFrom).trim().toUpperCase() } : {}),
-      ...(req.query.codeTo ? { $lte: String(req.query.codeTo).trim().toUpperCase() } : {}),
-    };
-  }
+  applyVoucherCodeRange(filter, req.query.codeFrom, req.query.codeTo);
   if (req.query.status) filter.status = req.query.status;
   if (req.query.store) filter.validStores = req.query.store;
   if (req.query.campaign) filter.campaign = req.query.campaign;
