@@ -90,7 +90,7 @@
 .gift-card-code {
   margin-top: 4px;
   font-family: 'Courier New', monospace;
-  font-size: clamp(8px, 1.48vw, 15px);
+  font-size: clamp(11px, 1.9vw, 19px);
   font-weight: 700;
   letter-spacing: clamp(1px, 0.3vw, 3px);
   white-space: nowrap;
@@ -107,7 +107,7 @@
   text-align: center;
   color: #111;
   font-family: 'Courier New', monospace;
-  font-size: clamp(10px, 1.65vw, 17px);
+  font-size: clamp(12px, 2.1vw, 21px);
   font-weight: 700;
   letter-spacing: clamp(1px, 0.3vw, 3px);
   white-space: nowrap;
