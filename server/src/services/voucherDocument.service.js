@@ -53,7 +53,7 @@ async function buildGiftCardPdf(voucher, barcodeBuf) {
       width: barcodeW,
       height: barcodeH,
     });
-    doc.fillColor('#111111').font('Courier-Bold').fontSize(4.5)
+    doc.fillColor('#111111').font('Courier-Bold').fontSize(6.2)
       .text(voucher.code, panelX, panelY + 5.2 + barcodeH + 4, {
         width: panelW,
         align: 'center',
@@ -61,7 +61,7 @@ async function buildGiftCardPdf(voucher, barcodeBuf) {
         characterSpacing: 0.7,
       });
 
-    doc.font('Courier-Bold').fontSize(5.2);
+    doc.font('Courier-Bold').fontSize(6.2);
     const stripeBottom = 106.8 + 17.9;
     const duplicateCodeY = stripeBottom + (ph - stripeBottom - doc.currentLineHeight()) / 2;
     doc.fillColor('#111111')
